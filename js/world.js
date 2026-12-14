@@ -14,6 +14,8 @@ const en = () => html.lang === 'en';
 const P = window.PROJECTS || {};
 // v21: what the owner can tune from the admin panel (js/config.js); every default is the look as designed
 const CFG = Object.assign({ dust: 1, warp: 1, tilt: 1, haptic: true, portal: true, ease: 0.09, live: true, parallax: 1 }, window.SITE_CONFIG || {});
+// v21: files replaced from the admin panel live in storage; this maps a site path to its stored copy
+const FILE = p => (window.SITE_FILES && window.SITE_FILES[p]) || p;
 const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
 
 const world = $('#work'), view = $('.world__view'), hud = $('#hud'), track = $('#track'), tip = $('#wtip');
@@ -33,6 +35,8 @@ const SHOTS = {
 };
 const SIZE = { desk: [1600, 1000], phone: [440, 952], crop: [960, 480] };
 const PJ = Object.keys(SHOTS);
+// v21: the site's accent (theme colour from the admin panel) also lights the dust between projects
+const AMBER = getComputedStyle(document.documentElement).getPropertyValue('--amber').trim() || '#ffae3b';
 const BG = { intro: '#05070d', f: '#080c17', end: '#05070d' };
 const projStyle = k => { const cs = getComputedStyle(panels[k]); return { bg: cs.getPropertyValue('--cbg').trim(), ac: cs.getPropertyValue('--cac').trim() }; };
 
@@ -40,7 +44,7 @@ const projStyle = k => { const cs = getComputedStyle(panels[k]); return { bg: cs
 const ST = [{ id: 'intro', z: 0, w: 1 }, { id: 'f0', z: -3400, w: .75, x: -420 }, { id: 'f1', z: -5600, w: .75, x: 460 }, { id: 'f2', z: -7800, w: .75, x: -200 }];
 PJ.forEach((k, i) => ST.push({ id: k, z: -12000 - i * 5200, w: 1.45, x: 0, proj: true }));
 ST.push({ id: 'end', z: ST[ST.length - 1].z - 5200, w: 1 });
-ST.forEach(s => { s.x = s.x || 0; s.x0 = s.x; s.bg = s.proj ? projStyle(s.id).bg : (BG[s.id] || BG.f); s.ac = s.proj ? projStyle(s.id).ac : '#ffae3b'; });
+ST.forEach(s => { s.x = s.x || 0; s.x0 = s.x; s.bg = s.proj ? projStyle(s.id).bg : (BG[s.id] || BG.f); s.ac = s.proj ? projStyle(s.id).ac : AMBER; });
 const TOTAL = ST.reduce((a, s) => a + s.w, 0);
 let acc = 0; ST.forEach(s => { s.c = acc; acc += s.w; });
 const TRAVEL = RM ? 0.04 : 0.36;
@@ -104,7 +108,7 @@ let gl = null, uni = null, nameCloud = null;
         nameCloud = cloud(pos, s, 4.2, .95, new Float32Array(pos));
         clouds.push(nameCloud);
       }
-      const color = new THREE.Color('#ffae3b'), m16 = new Float32Array(16), p16 = new Float32Array(16);
+      const color = new THREE.Color(AMBER), m16 = new Float32Array(16), p16 = new Float32Array(16);
       uni = { uC: { value: color }, uT: { value: 0 }, uV: { value: 0 } };
       let vw = 0, vh = 0;
       window.__glPR = () => PR;
@@ -167,7 +171,7 @@ PJ.forEach((k, pi) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'scr scr--' + dev; b.tabIndex = -1; b.style.cssText = `width:${w}px;height:${h}px;--cac:${ac}`;
     b.dataset.k = k; b.dataset.vi = vi; b.dataset.si = si;
-    b.innerHTML = `<span class="scr__in"><img data-src="img/shots/${img}.webp" alt="" draggable="false" decoding="async"></span><span class="scr__cap"><b>${String(j + 1).padStart(2, '0')}</b><span></span></span>`;
+    b.innerHTML = `<span class="scr__in"><img data-src="${FILE(`img/shots/${img}.webp`)}" alt="" draggable="false" decoding="async"></span><span class="scr__cap"><b>${String(j + 1).padStart(2, '0')}</b><span></span></span>`;
     screens.push(b);
     const o = add(b, s.x + x, y, s.z + z, ry); objs[objs.length - 1].base = { st: s, x, y, z: s.z + z, ry };
   });
@@ -503,7 +507,7 @@ const glScr = gl ? (() => {
   };
   const load = S => {
     if (S.st) return; S.st = 1;
-    decode(`img/shots/${S.img}.webp`).then(bm => { queue.push([S, bm]); dirty = true; }).catch(() => { S.st = 0; });
+    decode(FILE(`img/shots/${S.img}.webp`)).then(bm => { queue.push([S, bm]); dirty = true; }).catch(() => { S.st = 0; });
   };
   const cover = (S, iw, ih) => { // object-fit: cover; object-position: top
     const [bw, bh] = S.dev === 'phone' ? [S.w - 32, S.h - 32] : [S.w, S.h], k = Math.max(bw / iw, bh / ih);
@@ -655,7 +659,7 @@ const glScr = gl ? (() => {
 })() : null;
 
 let lastAc = '';
-const setAc = v => { if (v === lastAc) return; lastAc = v; view.style.setProperty('--wac', v); if (uni) uni.uC.value.set(v || '#ffae3b'); };
+const setAc = v => { if (v === lastAc) return; lastAc = v; view.style.setProperty('--wac', v); if (uni) uni.uC.value.set(v || AMBER); };
 function frame(t) {
   requestAnimationFrame(frame);
   const wt = wTop - scrollY;

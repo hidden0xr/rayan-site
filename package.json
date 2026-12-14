@@ -1,0 +1,7 @@
+{
+  "name": "rayan-filfilan-site",
+  "private": true,
+  "description": "Portfolio with a built-in CMS (admin at /admin). Static site; two small functions in /api.",
+  "dependencies": { "@vercel/blob": "2.9.0" },
+  "engines": { "node": ">=20" }
+}

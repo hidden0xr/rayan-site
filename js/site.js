@@ -25,7 +25,7 @@ $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
   labs.forEach(el => { el.dataset.arLabel = el.getAttribute('aria-label'); });
   const META = {
     ar: [document.title, desc.content],
-    en: ['Rayan Filfilan: systems from the Hajj field', 'Rayan Filfilan, Computer Science student at Umm Al-Qura University, Makkah. He worked Hajj 1447 field operations and builds systems for what he saw. Every project here is a working model you can try.']
+    en: [($('meta[name="x-title-en"]') || {}).content || 'Rayan Filfilan: systems from the Hajj field', ($('meta[name="x-description-en"]') || {}).content || desc.content]
   };
   let cur = 'ar';
   const set = l => {

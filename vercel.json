@@ -1,0 +1,19 @@
+{
+  "cleanUrls": true,
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": ".",
+  "rewrites": [
+    { "source": "/", "destination": "/api/page" },
+    { "source": "/index.html", "destination": "/api/page" },
+    { "source": "/index", "destination": "/api/page" }
+  ],
+  "functions": {
+    "api/page.js": { "includeFiles": "_site.html", "maxDuration": 10 },
+    "api/cms.js": { "includeFiles": "_site.html", "maxDuration": 30 }
+  },
+  "headers": [
+    { "source": "/(fonts|img)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },
+    { "source": "/admin/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }, { "key": "Cache-Control", "value": "no-cache" }] }
+  ]
+}
