@@ -40,10 +40,11 @@
     const key = st.dataset.proj, cfg = P[key]; if (!cfg) return;
     const host = st.closest('.ch__stage') || st, inVault = !!st.closest('.vault');
     let vi = 0, view = cfg.views[0], idx = 0, loaded = false, timer = 0, touring = false, full = false;
+    const L = (ar, en) => document.documentElement.lang === 'en' ? en : ar;
     st.innerHTML = `
       ${cfg.views.length > 1 ? `<div class="stage__views" role="tablist"></div>` : ''}
-      <div class="stage__dev"><div class="dev"><div class="dev__bar"><i></i><i></i><i></i><span class="dev__url" dir="ltr"></span><a class="dev__open" target="_blank" rel="noopener" aria-label="open in new tab">↗</a><button class="dev__x" type="button" aria-label="close full screen">✕</button></div><div class="dev__prog"><i></i></div><div class="dev__vp"><iframe loading="lazy" title=""></iframe><div class="dev__cover"><span></span></div></div></div></div>
-      <nav class="stage__list" aria-label="screens"><ol></ol></nav>`;
+      <div class="stage__dev"><div class="dev"><div class="dev__bar"><i></i><i></i><i></i><span class="dev__url" dir="ltr"></span><a class="dev__open" target="_blank" rel="noopener" aria-label="${L('افتح في تبويب جديد', 'Open in a new tab')}" data-en-label="Open in a new tab">↗</a><button class="dev__x" type="button" aria-label="${L('إغلاق ملء الشاشة', 'Close full screen')}" data-en-label="Close full screen">✕</button></div><div class="dev__prog"><i></i></div><div class="dev__vp"><iframe loading="lazy" title=""></iframe><div class="dev__cover"><span></span></div></div></div></div>
+      <nav class="stage__list" aria-label="${L('الشاشات', 'Screens')}" data-en-label="Screens"><ol></ol></nav>`;
     const tabs = st.querySelector('.stage__views'), list = st.querySelector('ol'), dev = st.querySelector('.dev'), vp = st.querySelector('.dev__vp'),
       fr = st.querySelector('iframe'), url = st.querySelector('.dev__url'), open = st.querySelector('.dev__open'), cover = st.querySelector('.dev__cover'),
       prog = st.querySelector('.dev__prog i'), devBox = st.querySelector('.stage__dev');
@@ -53,7 +54,8 @@
       const [w, h] = W[view.dev];
       let tw, th;
       if (full) { // fit the viewport, leave room for bar and list
-        const availW = innerWidth - 48, availH = innerHeight - 230;
+        const bar = dev.querySelector('.dev__bar').offsetHeight, chrome = 60 + 16 + (tabs ? tabs.offsetHeight + 18 : 0) + list.parentElement.offsetHeight + 12 + bar;
+        const availW = innerWidth - 32 - (view.dev === 'phone' ? 24 : 0), availH = Math.max(160, innerHeight - chrome);
         const s = Math.min(availW / w, availH / h, view.dev === 'phone' ? 1.15 : 1);
         tw = w * s; th = h * s;
       } else {

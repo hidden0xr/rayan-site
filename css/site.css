@@ -791,3 +791,37 @@ html.has-full #work{clip-path:none!important}
 /* v19: the portal ring as an image: an <img> that only moves and fades is composited directly (uploaded once, then
    scaled by the GPU); the CSS gradient on the <i> was rasterised again as it grew. world.js draws the same gradient. */
 .portal .portal__img{position:absolute;left:50%;top:50%;width:150vmax;height:150vmax;margin:-75vmax 0 0 -75vmax;opacity:0;transform:scale(.04);will-change:transform,opacity}
+
+/* ---------- v21: audit fixes ---------- */
+/* full-screen app: the room is dark, so its text tokens are light (were the page's dark ink: 1.2:1 and 2.5:1) */
+.ch__stage.is-full{--ink:#eef1f4;--ink2:#b9c0cd;--lline:rgba(238,241,244,.22);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 16px 16px}
+.ch__stage.is-full::before{top:18px}
+.ch__stage.is-full .stage .stage__list button span{opacity:.8}
+.ch__stage.is-full .stage__views button small{opacity:.85}
+.ch__stage.is-full .stage__dev{max-width:100%;min-width:0}
+.ch__stage.is-full .dev{max-width:100%}
+/* the screen lists only ever sit on the dark room */
+.ch__stage{--ink:#eef1f4;--ink2:#b9c0cd;--lline:rgba(238,241,244,.22)}
+/* the address must shrink, or it pushes the close button off a phone screen */
+.dev__url{min-width:0}
+/* Arabic letters join: no tracking on Arabic, and a looser line for Arabic body text */
+html[dir=rtl] .hud__kick,html[dir=rtl] .ch__n{letter-spacing:0}
+html[dir=rtl] .hud__line{line-height:1.7}
+/* contact: the empty screen above the closing line is gone */
+.end{min-height:auto;padding-top:clamp(96px,16vh,180px)}
+/* certificates */
+.certs{margin-top:56px}
+.certs h3{font:600 clamp(22px,2vw,28px)/1.2 var(--disp);margin-bottom:20px}
+.certs ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;list-style:none;padding:0;margin:0}
+.certs li{display:flex;flex-direction:column;gap:4px}
+.certs a{display:block;aspect-ratio:4/3;overflow:hidden;border-radius:12px;background:#fff;box-shadow:0 0 0 1px var(--lline),0 18px 40px -28px rgba(14,22,38,.45);margin-bottom:10px;transition:transform .25s var(--e),box-shadow .25s}
+.certs a:hover{transform:translateY(-2px);box-shadow:0 0 0 1px var(--ink2),0 22px 44px -26px rgba(14,22,38,.5)}
+.certs a:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.certs img{width:100%;height:100%;object-fit:cover;object-position:top}
+.certs b{font-size:16px;font-weight:500}
+.certs span{font-size:14px;color:var(--ink2)}
+@media (max-width:900px){.certs ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 14px}}
+.dev__cover span{color:#4a5468;background:#fff}
+.study__honest h4{color:#985700}
+.dev__url:empty{visibility:hidden}
+.certs time{font-size:13.5px;color:var(--ink2)}

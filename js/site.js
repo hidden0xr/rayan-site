@@ -33,7 +33,7 @@ $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
     const en = l === 'en';
     html.lang = l; html.dir = en ? 'ltr' : 'rtl';
     els.forEach(el => { el.innerHTML = en ? el.dataset.en : el.dataset.ar; });
-    labs.forEach(el => el.setAttribute('aria-label', en ? el.dataset.enLabel : el.dataset.arLabel));
+    document.querySelectorAll('[data-en-label]').forEach(el => { if (el.dataset.arLabel == null) el.dataset.arLabel = el.getAttribute('aria-label'); el.setAttribute('aria-label', en ? el.dataset.enLabel : el.dataset.arLabel); });
     [document.title, desc.content] = META[l];
     btn.textContent = en ? 'ع' : 'EN'; btn.lang = en ? 'ar' : 'en';
     btn.setAttribute('aria-label', en ? 'اقرأ بالعربية' : 'Read in English');
@@ -130,7 +130,7 @@ if (!RM && 'IntersectionObserver' in window) {
       $('#ecoPay').textContent = f(pay) + ' mo';
       const v = $('#ecoVerdict'), good = roi >= 0;
       v.className = 'eco__verdict ' + (good ? 'good' : 'bad');
-      v.textContent = good ? 'تسدد تكلفتها خلال ٥ سنوات. القرار: نفّذ.' : 'ما تسدد تكلفتها خلال ٥ سنوات. القرار: لا تدفع.';
+      v.textContent = good ? 'تسدد تكلفتها خلال 5 سنوات. القرار: نفّذ.' : 'ما تسدد تكلفتها خلال 5 سنوات. القرار: لا تدفع.';
     };
     kwh.addEventListener('input', run); tar.addEventListener('input', run); run();
   }
