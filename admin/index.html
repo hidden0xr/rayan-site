@@ -419,7 +419,7 @@ $('#loginForm').onsubmit = async e => {
 let items = [];
 const groupOf = el => {
   const d = el.closest('dialog.dossier'); if (d) return ['ملف: ' + (d.getAttribute('aria-label') || d.id), 3];
-  const p = el.closest('.hud__p'); if (p) { const s = p.dataset.s; if (s === 'intro') return ['الافتتاحية', 1]; if (/^f\d$/.test(s)) return ['أرقام الميدان', 1]; if (s === 'end') return ['نهاية الرحلة', 2]; const t = p.querySelector('h3,h2'); return ['مشروع: ' + (t ? t.textContent.trim() : s), 2]; }
+  const p = el.closest('.hud__p'); if (p) { const s = p.dataset.s; if (s === 'intro') return ['الافتتاحية', 1]; if (/^f\d$/.test(s)) return ['قصة الميدان', 1]; if (s === 'end') return ['نهاية الرحلة', 2]; const t = p.querySelector('h3,h2'); return ['مشروع: ' + (t ? t.textContent.trim() : s), 2]; }
   if (el.closest('#nav') || el.closest('.skip')) return ['الشريط العلوي', 0];
   if (el.closest('#cmdk')) return ['البحث', 0];
   if (el.closest('#path')) return ['المسار', 4];
