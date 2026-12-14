@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>توقيع مسؤول السكن</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: none;
+      background: #ffffff;
+      color: #161616;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+    }
+    .title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 900;
+      color: #171717;
+    }
+    .hint {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 700;
+      color: #555;
+    }
+    .pad-shell {
+      flex: 1;
+      min-height: 280px;
+      border: 2px solid #93803D;
+      border-radius: 18px;
+      background: #ffffff;
+      overflow: hidden;
+      touch-action: none;
+      overscroll-behavior: none;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 280px;
+      background: #ffffff;
+      touch-action: none;
+      pointer-events: auto;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    button {
+      min-height: 48px;
+      border: 0;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 900;
+      touch-action: manipulation;
+    }
+    .save { background: #93803D; color: #ffffff; }
+    .clear { background: #eeeeee; color: #171717; }
+    .status {
+      min-height: 20px;
+      margin: 0;
+      font-size: 12px;
+      font-weight: 800;
+      color: #356b2f;
+    }
+    .debug {
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 10px;
+      padding: 8px;
+      border-radius: 10px;
+      background: #f4f4f4;
+      direction: ltr;
+      text-align: left;
+      font: 11px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;
+    }
+  </style>
+</head>
+<body>
+  <p class="title">وقّع داخل المربع بإصبعك</p>
+  <p class="hint">ارسم التوقيع ثم اضغط حفظ التوقيع.</p>
+  <div class="pad-shell">
+    <svg id="signaturePad" viewBox="0 0 900 320" aria-label="مساحة توقيع مسؤول السكن">
+      <rect width="100%" height="100%" fill="#ffffff"></rect>
+    </svg>
+  </div>
+  <div class="actions">
+    <button class="clear" id="clearButton" type="button">مسح</button>
+    <button class="save" id="saveButton" type="button">حفظ التوقيع</button>
+  </div>
+  <p class="status" id="statusText"></p>
+  <div class="debug" id="debugBox"></div>
+  <script>
+    (function () {
+      var VIEWBOX_WIDTH = 900;
+      var VIEWBOX_HEIGHT = 320;
+      var svg = document.getElementById("signaturePad");
+      var clearButton = document.getElementById("clearButton");
+      var saveButton = document.getElementById("saveButton");
+      var statusText = document.getElementById("statusText");
+      var debugBox = document.getElementById("debugBox");
+      var paths = [];
+      var currentPath = "";
+      var currentElement = null;
+      var drawing = false;
+      var activePointerId = null;
+      var lastTouchAt = 0;
+      var sentMessage = false;
+      var counters = {
+        touchstart: 0,
+        touchmove: 0,
+        pointerdown: 0,
+        pointermove: 0,
+        lastEvent: "-",
+        saved: "no",
+        postMessage: "no"
+      };
+
+      function updateDebug(lastEvent) {
+        if (lastEvent) counters.lastEvent = lastEvent;
+        counters.saved = paths.length > 0 ? "yes" : "no";
+        counters.postMessage = sentMessage ? "yes" : "no";
+        debugBox.innerHTML =
+          "<div>touchstart: " + counters.touchstart + "</div>" +
+          "<div>touchmove: " + counters.touchmove + "</div>" +
+          "<div>pointerdown: " + counters.pointerdown + "</div>" +
+          "<div>pointermove: " + counters.pointermove + "</div>" +
+          "<div>last: " + counters.lastEvent + "</div>" +
+          "<div>saved: " + counters.saved + "</div>" +
+          "<div>postMessage: " + counters.postMessage + "</div>";
+      }
+
+      function prevent(event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+
+      function getPoint(clientX, clientY) {
+        var rect = svg.getBoundingClientRect();
+        var x = ((clientX - rect.left) / rect.width) * VIEWBOX_WIDTH;
+        var y = ((clientY - rect.top) / rect.height) * VIEWBOX_HEIGHT;
+        return {
+          x: Math.max(0, Math.min(VIEWBOX_WIDTH, x)),
+          y: Math.max(0, Math.min(VIEWBOX_HEIGHT, y))
+        };
+      }
+
+      function formatPoint(point) {
+        return point.x.toFixed(1) + " " + point.y.toFixed(1);
+      }
+
+      function start(clientX, clientY, eventName) {
+        if (drawing) return;
+        var point = getPoint(clientX, clientY);
+        drawing = true;
+        sentMessage = false;
+        currentPath = "M " + formatPoint(point);
+        currentElement = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        currentElement.setAttribute("d", currentPath);
+        currentElement.setAttribute("fill", "none");
+        currentElement.setAttribute("stroke", "#111111");
+        currentElement.setAttribute("stroke-width", "7");
+        currentElement.setAttribute("stroke-linecap", "round");
+        currentElement.setAttribute("stroke-linejoin", "round");
+        svg.appendChild(currentElement);
+        statusText.textContent = "";
+        updateDebug(eventName);
+      }
+
+      function move(clientX, clientY, eventName) {
+        if (!drawing || !currentElement) return;
+        var point = getPoint(clientX, clientY);
+        currentPath += " L " + formatPoint(point);
+        currentElement.setAttribute("d", currentPath);
+        updateDebug(eventName);
+      }
+
+      function end(eventName) {
+        if (!drawing) return;
+        drawing = false;
+        activePointerId = null;
+        if (currentPath) paths.push(currentPath);
+        currentPath = "";
+        currentElement = null;
+        updateDebug(eventName);
+      }
+
+      function clearPad() {
+        paths = [];
+        currentPath = "";
+        currentElement = null;
+        drawing = false;
+        activePointerId = null;
+        sentMessage = false;
+        Array.from(svg.querySelectorAll("path")).forEach(function (node) {
+          node.remove();
+        });
+        statusText.textContent = "";
+        updateDebug("clear");
+      }
+
+      function encodeSignature() {
+        var pathMarkup = paths.map(function (path) {
+          return '<path d="' + path + '" fill="none" stroke="#111111" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>';
+        }).join("");
+        var svgMarkup = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + VIEWBOX_WIDTH + ' ' + VIEWBOX_HEIGHT + '" width="' + VIEWBOX_WIDTH + '" height="' + VIEWBOX_HEIGHT + '"><rect width="100%" height="100%" fill="white"/>' + pathMarkup + '</svg>';
+        return "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgMarkup)));
+      }
+
+      svg.addEventListener("pointerdown", function (event) {
+        if (Date.now() - lastTouchAt < 500) return;
+        prevent(event);
+        counters.pointerdown += 1;
+        activePointerId = event.pointerId;
+        if (svg.setPointerCapture) svg.setPointerCapture(event.pointerId);
+        start(event.clientX, event.clientY, "pointerdown");
+      });
+
+      svg.addEventListener("pointermove", function (event) {
+        if (activePointerId !== null && activePointerId !== event.pointerId) return;
+        if (!drawing) return;
+        prevent(event);
+        counters.pointermove += 1;
+        move(event.clientX, event.clientY, "pointermove");
+      });
+
+      function handlePointerEnd(event) {
+        prevent(event);
+        if (svg.releasePointerCapture && activePointerId !== null) {
+          try { svg.releasePointerCapture(activePointerId); } catch (_) {}
+        }
+        end(event.type);
+      }
+
+      svg.addEventListener("pointerup", handlePointerEnd);
+      svg.addEventListener("pointercancel", handlePointerEnd);
+      svg.addEventListener("pointerleave", handlePointerEnd);
+
+      svg.addEventListener("touchstart", function (event) {
+        prevent(event);
+        lastTouchAt = Date.now();
+        counters.touchstart += 1;
+        var touch = event.touches[0];
+        if (!touch) return;
+        start(touch.clientX, touch.clientY, "touchstart");
+      }, { passive: false });
+
+      svg.addEventListener("touchmove", function (event) {
+        prevent(event);
+        counters.touchmove += 1;
+        var touch = event.touches[0];
+        if (!touch) return;
+        move(touch.clientX, touch.clientY, "touchmove");
+      }, { passive: false });
+
+      function handleTouchEnd(event) {
+        prevent(event);
+        end(event.type);
+      }
+
+      svg.addEventListener("touchend", handleTouchEnd, { passive: false });
+      svg.addEventListener("touchcancel", handleTouchEnd, { passive: false });
+
+      clearButton.addEventListener("click", clearPad);
+
+      saveButton.addEventListener("click", function () {
+        if (drawing) end("save");
+        if (paths.length === 0) {
+          statusText.style.color = "#9b1c1c";
+          statusText.textContent = "ارسم التوقيع أولًا.";
+          updateDebug("empty-save");
+          return;
+        }
+
+        var signatureData = encodeSignature();
+        window.parent.postMessage({
+          type: "HOUSING_SIGNATURE_SAVED",
+          signatureType: "DRAWN_SVG",
+          signatureData: signatureData
+        }, window.location.origin);
+        sentMessage = true;
+        statusText.style.color = "#356b2f";
+        statusText.textContent = "تم حفظ التوقيع داخل نموذج الكشف.";
+        updateDebug("save");
+      });
+
+      window.addEventListener("message", function (event) {
+        if (event.origin !== window.location.origin) return;
+        if (event.data && event.data.type === "HOUSING_SIGNATURE_CLEAR") {
+          clearPad();
+        }
+      });
+
+      document.addEventListener("touchmove", prevent, { passive: false });
+      updateDebug("ready");
+    })();
+  </script>
+</body>
+</html>

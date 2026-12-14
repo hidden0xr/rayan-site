@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EcoTwin · Smart City Energy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#fafaf8;--card:#fff;--line:#e7e7e4;--ink:#18181b;--mut:#71717a;--soft:#f4f4f2;--g:#10b981;--g2:#059669;--gs:#d1fae5;--b:#3b82f6;--o:#f59e0b;--r:#ef4444;--rad:12px}
+.dark{--bg:#0c0d0c;--card:#151716;--line:#262a28;--ink:#f4f4f5;--mut:#a1a1aa;--soft:#1c1f1d;--gs:#063b2b}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:"DM Sans","IBM Plex Sans Arabic",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;-webkit-font-smoothing:antialiased}
+[dir=rtl] body,[dir=rtl]{font-family:"IBM Plex Sans Arabic","DM Sans",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.shell{display:grid;grid-template-columns:232px 1fr;min-height:100%}
+aside{border-inline-end:1px solid var(--line);background:var(--card);padding:10px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 6px 16px}
+.brand i{width:30px;height:30px;border-radius:8px;background:var(--g2);display:grid;place-items:center;color:#fff}
+.brand b{display:block;font-size:14px}.brand small{font-size:11px;background:var(--soft);border-radius:5px;padding:1px 6px;color:var(--mut)}
+.nav{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:9px;cursor:pointer;border:0;background:none;text-align:start;width:100%}
+.nav svg{width:16px;height:16px;color:var(--mut);flex:none}
+.nav b{display:block;font-weight:500;font-size:13.5px}.nav small{color:var(--mut);font-size:11.5px}
+.nav:hover{background:var(--soft)}.nav[aria-current=page]{background:var(--soft)}
+.nav[aria-current=page]::after{content:"›";margin-inline-start:auto;color:var(--mut)}
+[dir=rtl] .nav[aria-current=page]::after{content:"‹"}
+.av{margin-top:auto;width:30px;height:30px;border-radius:50%;background:#111;color:#fff;display:grid;place-items:center;font-size:12px;margin-inline-start:6px}
+main{min-width:0}
+.top{height:50px;border-bottom:1px solid var(--line);display:flex;justify-content:flex-end;align-items:center;gap:6px;padding:0 18px;background:var(--card)}
+.ib{width:32px;height:32px;border-radius:8px;border:0;background:none;display:grid;place-items:center;cursor:pointer}.ib:hover{background:var(--soft)}
+.ib svg{width:17px;height:17px}
+.page{padding:28px 44px 40px;max-width:1180px}
+h1{font-size:28px;font-weight:700;margin:0;letter-spacing:-.02em}.sub{color:var(--mut);margin:4px 0 0}
+.ph{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.kpi{padding:22px 18px;position:relative;overflow:hidden}
+.kpi small{color:var(--mut);font-size:13px}.kpi b{display:block;font-size:24px;font-weight:700;margin:8px 0 6px;letter-spacing:-.01em}
+.kpi em{font-style:normal;color:var(--g2);font-size:11.5px}.kpi svg.ic{position:absolute;inset-inline-end:18px;top:46px;width:20px;height:20px;color:var(--g)}
+.kpi .spark{position:absolute;inset-inline-end:10px;bottom:10px;width:70px;height:20px}
+.sec{padding:20px}.sec h2{font-size:17px;margin:0;font-weight:600}.sec p.d{color:var(--mut);font-size:12.5px;margin:3px 0 14px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--mut)}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:5px;vertical-align:-1px}
+#map{height:420px;border-radius:10px;border:1px solid var(--line);z-index:0}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.2)}
+.leaflet-popup-content{font-family:inherit;font-size:13px;margin:12px 14px}.pop b{font-size:14px}.pop dl{display:grid;grid-template-columns:auto auto;gap:3px 12px;margin:8px 0}.pop dt{color:#71717a}.pop dd{margin:0;font-weight:600}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:7px 12px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;font-size:13px}
+.btn:hover{background:var(--soft)}.btn--p{background:var(--ink);color:var(--card);border-color:var(--ink)}.btn--p:hover{opacity:.9;background:var(--ink)}
+.btn--g{background:var(--g2);border-color:var(--g2);color:#fff}.btn--g:hover{background:var(--g)}
+.sel{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:7px 10px;min-width:130px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--soft);border-radius:9px;padding:4px;margin-bottom:16px}
+.tabs button{border:0;background:none;padding:7px;border-radius:6px;cursor:pointer;font-size:13px}
+.tabs button[aria-selected=true]{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+svg.ch{width:100%;height:280px;display:block}svg.ch text{font-size:10px;fill:var(--mut)}
+.sim{display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start}
+.fld{display:block;margin-bottom:12px}.fld>span{display:block;font-size:12px;color:var(--mut);margin-bottom:5px}
+.fld input[type=number],.fld select{width:100%;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 10px}
+.iv{border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-bottom:8px}
+.iv.on{border-color:var(--g);background:color-mix(in srgb,var(--gs) 35%,transparent)}
+.iv label{display:flex;gap:10px;align-items:center;cursor:pointer}.iv label b{font-weight:500;flex:1}
+.iv small{color:var(--mut);font-size:11.5px}
+.iv input[type=range]{width:100%;accent-color:var(--g2);margin-top:8px}
+.tg{appearance:none;width:34px;height:20px;border-radius:20px;background:#d4d4d8;position:relative;cursor:pointer;flex:none;transition:.15s}
+.tg::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+.tg:checked{background:var(--g2)}.tg:checked::after{inset-inline-start:16px}
+.res{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.res div{padding:14px;border:1px solid var(--line);border-radius:10px}.res small{color:var(--mut);font-size:12px}.res b{display:block;font-size:20px;margin-top:4px}
+.neg{color:var(--r)}.pos{color:var(--g2)}
+.verdict{padding:12px 14px;border-radius:10px;background:var(--soft);font-size:13px;line-height:1.6}
+.steps{font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.9;color:var(--mut);background:var(--soft);border-radius:10px;padding:12px 14px;margin-top:14px;white-space:pre-wrap}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:500;font-size:12px}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11.5px;font-weight:600}
+.rA{background:#d1fae5;color:#047857}.rB{background:#dbeafe;color:#1d4ed8}.rC{background:#fef3c7;color:#b45309}.rD{background:#fee2e2;color:#b91c1c}
+.toast{position:fixed;bottom:18px;inset-inline-end:18px;background:var(--ink);color:var(--card);padding:10px 14px;border-radius:9px;font-size:13px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1;transform:none}
+.rep{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.rep .card{padding:18px}.rep h3{margin:0 0 4px;font-size:15px}.rep p{color:var(--mut);font-size:12.5px;margin:0 0 14px}
+.stt{max-width:640px}.stt .row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);gap:16px}
+.stt .row small{display:block;color:var(--mut);font-size:12px}.stt input{width:110px;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:var(--card)}
+[hidden]{display:none!important}
+@media (max-width:900px){.shell{grid-template-columns:1fr}aside{display:none}.kpis{grid-template-columns:1fr 1fr}.g2,.sim{grid-template-columns:1fr}.page{padding:20px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside>
+  <div class="brand"><i><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1"/></svg></i><div><b>EcoTwin</b><small data-t="brandSub">Smart City Energy</small></div></div>
+  <button class="nav" data-p="dash" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg><div><b data-t="nDash">Dashboard</b><small data-t="nDashS">City overview and map</small></div></button>
+  <button class="nav" data-p="sim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg><div><b data-t="nSim">Simulation</b><small data-t="nSimS">Scenario builder</small></div></button>
+  <button class="nav" data-p="ana"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 4 5-6"/></svg><div><b data-t="nAna">Analytics</b><small data-t="nAnaS">Charts and insights</small></div></button>
+  <button class="nav" data-p="rep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg><div><b data-t="nRep">Reports</b><small data-t="nRepS">Generate reports</small></div></button>
+  <button class="nav" data-p="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><div><b data-t="nSet">Settings</b><small data-t="nSetS">App preferences</small></div></button>
+  <span class="av">N</span>
+</aside>
+<main>
+  <div class="top">
+    <button class="ib" id="lang" aria-label="Language"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/></svg></button>
+    <button class="ib" id="theme" aria-label="Theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+    <button class="ib" data-go="set" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.9 2.9M16.9 16.9l2.9 2.9M1 12h4M19 12h4M4.2 19.8l2.9-2.9M16.9 7.1l2.9-2.9"/></svg></button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <section class="page" id="p-dash">
+    <div class="ph"><div><h1 data-t="nDash">Dashboard</h1><p class="sub" data-t="dashSub">City overview and energy optimization insights</p></div></div>
+    <div class="kpis">
+      <div class="card kpi"><small data-t="k1">Total Buildings</small><b>2,480</b><em>↗ +12%</em><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1"/></svg></div>
+      <div class="card kpi"><small data-t="k2">Energy Saved</small><b>24.5%</b><em>↗ +8.2%</em><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9z"/></svg></div>
+      <div class="card kpi"><small data-t="k3">CO₂ Reduced</small><b>1,250t</b><em>↗ +15.3%</em><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10Z"/><path d="M2 21c0-3 1.9-5.4 5.1-6"/></svg></div>
+      <div class="card kpi"><small data-t="k4">Cost Savings</small><b>SAR 2,100,000</b><em>↗ +22.1%</em></div>
+    </div>
+    <div class="card sec">
+      <div class="ph" style="margin:0"><div><h2 data-t="mapH">Interactive City Map</h2><p class="d" data-t="mapD">Click on buildings to view details and energy profiles</p></div>
+      <div class="legend"><span><i style="background:var(--g)"></i>A Rating</span><span><i style="background:var(--b)"></i>B Rating</span><span><i style="background:var(--o)"></i>C Rating</span><span><i style="background:var(--r)"></i>D Rating</span></div></div>
+      <div id="map" role="region" aria-label="Riyadh map"></div>
+    </div>
+  </section>
+
+  <!-- SIMULATION -->
+  <section class="page" id="p-sim" hidden>
+    <div class="ph"><div><h1 data-t="nSim">Simulation</h1><p class="sub" data-t="simSub">Build a scenario: pick a building, choose interventions, get the investment case</p></div>
+      <button class="btn btn--g" id="runSim"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8z"/></svg><span data-t="run">Run simulation</span></button></div>
+    <div class="sim">
+      <div class="card sec">
+        <label class="fld"><span data-t="bld">Building</span><select id="bSel"></select></label>
+        <div class="g2" style="gap:10px"><label class="fld"><span data-t="base">Baseline (kWh / year)</span><input type="number" id="bKwh" step="10000"></label><label class="fld"><span data-t="area">Floor area (m²)</span><input type="number" id="bArea" step="100"></label></div>
+        <h2 style="font-size:14px;margin:6px 0 10px" data-t="ivH">Interventions</h2>
+        <div id="ivs"></div>
+      </div>
+      <div>
+        <div class="card sec">
+          <h2 data-t="resH">Investment case</h2><p class="d" id="resD"></p>
+          <div class="res">
+            <div><small data-t="r1">Energy saved / year</small><b id="rKwh">-</b></div>
+            <div><small data-t="r2">Cost saved / year</small><b id="rSar">-</b></div>
+            <div><small data-t="r3">CO₂ avoided / year</small><b id="rCo2">-</b></div>
+            <div><small data-t="r4">Implementation cost</small><b id="rCost">-</b></div>
+            <div><small id="r5l">ROI over 5 years</small><b id="rRoi">-</b></div>
+            <div><small data-t="r6">Payback</small><b id="rPay">-</b></div>
+          </div>
+          <svg class="ch" id="simCh" style="height:150px" viewBox="0 0 600 150" preserveAspectRatio="none"></svg>
+          <div class="verdict" id="verdict"></div>
+          <div class="steps" id="steps"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ANALYTICS -->
+  <section class="page" id="p-ana" hidden>
+    <div class="ph"><div><h1 data-t="nAna">Analytics</h1><p class="sub" data-t="anaSub">Energy optimization insights and performance metrics</p></div>
+      <div style="display:flex;gap:8px"><select class="sel" id="dist"><option value="all">All Districts</option></select><select class="sel" id="months"><option value="12">12 Months</option><option value="6">6 Months</option></select><button class="btn" id="exp"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Export</button></div></div>
+    <div class="kpis">
+      <div class="card kpi"><small data-t="a1">Energy Consumption</small><b>94.2%</b><em>↗ +12.5%</em><svg class="spark" viewBox="0 0 70 20"><path d="M0 18 70 6" stroke="var(--line)" stroke-width="2"/></svg></div>
+      <div class="card kpi"><small data-t="k2">Energy Saved</small><b>48.3%</b><em>↗ +8.7%</em><svg class="spark" viewBox="0 0 70 20"><path d="M0 18 70 6" stroke="var(--line)" stroke-width="2"/></svg></div>
+      <div class="card kpi"><small data-t="a3">CO₂ Reduction</small><b>52.1t</b><em>↗ +15.2%</em><svg class="spark" viewBox="0 0 70 20"><path d="M0 18 70 6" stroke="var(--line)" stroke-width="2"/></svg></div>
+      <div class="card kpi"><small data-t="k4">Cost Savings</small><b>SAR 2.8M</b><em>↗ +22.3%</em><svg class="spark" viewBox="0 0 70 20"><path d="M0 18 70 6" stroke="var(--line)" stroke-width="2"/></svg></div>
+    </div>
+    <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-tab="trends">Energy Trends</button><button role="tab" aria-selected="false" data-tab="iv">Interventions</button><button role="tab" aria-selected="false" data-tab="dist">Districts</button><button role="tab" aria-selected="false" data-tab="fin">Financial</button></div>
+    <div id="tab"></div>
+  </section>
+
+  <!-- REPORTS -->
+  <section class="page" id="p-rep" hidden>
+    <div class="ph"><div><h1 data-t="nRep">Reports</h1><p class="sub" data-t="repSub">Generate printable summaries from the current scenario</p></div></div>
+    <div class="rep">
+      <div class="card"><h3>Executive summary</h3><p>KPIs, the active scenario, ROI and payback on one page.</p><button class="btn btn--p" data-rep="exec">Generate</button></div>
+      <div class="card"><h3>Building energy profile</h3><p>Baseline, interventions, and the step by step calculation.</p><button class="btn btn--p" data-rep="bld">Generate</button></div>
+      <div class="card"><h3>District comparison</h3><p>Ratings and savings potential across districts.</p><button class="btn btn--p" data-rep="dist">Generate</button></div>
+    </div>
+    <p class="sub" style="margin-top:16px;font-size:12.5px" data-t="repNote">In the hackathon build, PDF export (pdfkit) was on the roadmap for Q1. Here, Generate opens a print preview of the summary.</p>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="page" id="p-set" hidden>
+    <div class="ph"><div><h1 data-t="nSet">Settings</h1><p class="sub" data-t="setSub">Engine constants. Change them and re-run the simulation.</p></div></div>
+    <div class="card sec stt">
+      <div class="row"><div><b>Electricity tariff</b><small>SAR per kWh</small></div><input type="number" step="0.01" data-c="tariff"></div>
+      <div class="row"><div><b>Emission factor</b><small>kg CO₂ per kWh</small></div><input type="number" step="0.01" data-c="co2"></div>
+      <div class="row"><div><b>Analysis lifetime</b><small>years, used for ROI</small></div><input type="number" step="1" data-c="life"></div>
+      <div class="row"><div><b>Diminishing factor</b><small>each extra intervention counts this much less</small></div><input type="number" step="0.05" data-c="dim"></div>
+      <div class="row"><div><b>Savings cap</b><small>maximum combined savings, %</small></div><input type="number" step="1" data-c="cap"></div>
+      <div class="row" style="border:0"><div><b>Theme</b><small>light or dark</small></div><button class="btn" id="theme2">Toggle</button></div>
+    </div>
+  </section>
+</main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const C={tariff:.18,co2:.4,life:5,dim:.9,cap:85};
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)};
+
+/* buildings: synthetic, as in the hackathon build */
+const B=[
+ {id:'OL-014',n:'Olaya Office Tower',d:'Olaya',ll:[24.6935,46.6855],r:'D',kwh:1000000,area:10000,type:'Office'},
+ {id:'SL-102',n:'Sulaimaniyah Clinic',d:'Sulaimaniyah',ll:[24.7062,46.7042],r:'C',kwh:640000,area:5200,type:'Healthcare'},
+ {id:'WR-031',n:'Al Wurud School',d:'Al Wurud',ll:[24.7258,46.6905],r:'B',kwh:410000,area:6800,type:'Education'},
+ {id:'RH-207',n:'Rahmaniyah Residences',d:'Ar Rahmaniyah',ll:[24.7175,46.6640],r:'C',kwh:780000,area:12500,type:'Residential'},
+ {id:'HM-044',n:'Al Hamra Mall',d:'Al Hamra',ll:[24.6990,46.6600],r:'D',kwh:2350000,area:21000,type:'Retail'},
+ {id:'KS-001',n:'King Salman Park Pavilion',d:'King Salman Park',ll:[24.7345,46.7130],r:'A',kwh:220000,area:3400,type:'Public'},
+ {id:'OL-090',n:'Olaya Data Hub',d:'Olaya',ll:[24.6880,46.6795],r:'B',kwh:1650000,area:8000,type:'Office'},
+ {id:'SL-118',n:'Sulaimaniyah Hotel',d:'Sulaimaniyah',ll:[24.7020,46.6970],r:'C',kwh:1240000,area:14800,type:'Hospitality'}
+];
+const COL={A:'#10b981',B:'#3b82f6',C:'#f59e0b',D:'#ef4444'};
+/* interventions: HVAC values are the worked example from the deck; the rest are demo assumptions */
+const IV=[
+ {k:'hvac',n:'HVAC upgrade',num:true,v:35,min:5,max:60,cpu:45,src:'deck'},
+ {k:'led',n:'LED lighting',num:false,v:12,cpu:18},
+ {k:'shade',n:'Window shading',num:false,v:8,cpu:25},
+ {k:'thermo',n:'Smart thermostats',num:false,v:10,cpu:6},
+ {k:'solar',n:'Rooftop solar',num:true,v:15,min:5,max:40,cpu:120},
+ {k:'insul',n:'Wall insulation',num:false,v:14,cpu:38}
+];
+const S={b:0,on:{hvac:true},vals:Object.fromEntries(IV.map(i=>[i.k,i.v]))};
+
+/* ---- engine ---- */
+function run(){
+  const b=B[S.b],base=+$('#bKwh').value||b.kwh,area=+$('#bArea').value||b.area;
+  const act=IV.filter(i=>S.on[i.k]).map(i=>({...i,s:S.vals[i.k]/100})).sort((a,b)=>b.s-a.s);
+  let pct=0,lines=[];
+  act.forEach((i,n)=>{const eff=i.s*Math.pow(C.dim,n);pct+=eff;lines.push(`${i.n}: ${(i.s*100).toFixed(0)}% × ${C.dim}^${n} = ${(eff*100).toFixed(1)}%`)});
+  pct=Math.min(pct,C.cap/100);
+  const kwh=base*pct,sar=kwh*C.tariff,co2=kwh*C.co2/1000;
+  const cost=act.reduce((s,i)=>s+area*i.cpu,0);
+  const life=sar*C.life,roi=cost?((life-cost)/cost)*100:0,pay=sar?cost/sar*12:0;
+  $('#rKwh').textContent=fmt(kwh)+' kWh';$('#rSar').textContent='SAR '+fmt(sar);$('#rCo2').textContent=co2.toFixed(1)+' t';
+  $('#rCost').textContent='SAR '+fmt(cost);$('#rRoi').textContent=(roi>0?'+':'')+roi.toFixed(0)+'%';$('#rRoi').className=roi<0?'neg':'pos';
+  $('#r5l').textContent=`ROI over ${C.life} years`;
+  $('#rPay').textContent=act.length?Math.round(pay)+' months':'-';
+  $('#resD').textContent=`${b.id} · ${b.n} · ${b.type} · rating ${b.r}`;
+  const yrs=pay/12;
+  $('#verdict').innerHTML=!act.length?'Pick at least one intervention.':roi>=0?`<b class="pos">Pays for itself.</b> Payback in ${yrs.toFixed(1)} years, inside the ${C.life} year window. Net gain SAR ${fmt(life-cost)}.`:`<b class="neg">Does not pay back within ${C.life} years.</b> Payback takes ${yrs.toFixed(1)} years. Try a cheaper intervention, a longer window, or a higher tariff.`;
+  $('#steps').textContent=['combined savings (diminishing, cap '+C.cap+'%)',...lines.map(l=>'  '+l),`  total = ${(pct*100).toFixed(1)}%`,
+   `energy  = ${fmt(base)} kWh × ${(pct*100).toFixed(1)}% = ${fmt(kwh)} kWh`,`money   = ${fmt(kwh)} × ${C.tariff} SAR = SAR ${fmt(sar)} / year`,
+   `CO₂     = ${fmt(kwh)} × ${C.co2} / 1000 = ${co2.toFixed(1)} t`,`cost    = ${fmt(area)} m² × Σ cost/m² = SAR ${fmt(cost)}`,
+   `ROI     = (${fmt(sar)} × ${C.life} − ${fmt(cost)}) / ${fmt(cost)} = ${roi.toFixed(0)}%`,`payback = ${fmt(cost)} / ${fmt(sar)} × 12 = ${Math.round(pay)} months`].join('\n');
+  // bars before/after
+  const W=600,mx=base,bw=(v)=>v/mx*(W-120);
+  $('#simCh').innerHTML=`<text x="0" y="34">Baseline</text><rect x="110" y="20" height="22" rx="4" width="${bw(base)}" fill="#d4d4d8"/><text x="${116+bw(base)-60}" y="35" style="fill:#3f3f46">${fmt(base)}</text>
+   <text x="0" y="84">After</text><rect x="110" y="70" height="22" rx="4" width="${bw(base-kwh)}" fill="#10b981"/><text x="${116}" y="85" style="fill:#fff">${fmt(base-kwh)} kWh</text>
+   <text x="0" y="134">Saved</text><rect x="110" y="120" height="22" rx="4" width="${Math.max(2,bw(kwh))}" fill="#a7f3d0"/><text x="${116+bw(kwh)}" y="135">${fmt(kwh)}</text>`;
+  return {b,base,area,pct,kwh,sar,co2,cost,roi,pay,act};
+}
+function ivUI(){
+  $('#ivs').innerHTML=IV.map(i=>`<div class="iv ${S.on[i.k]?'on':''}" data-k="${i.k}"><label><input type="checkbox" class="tg" ${S.on[i.k]?'checked':''}><b>${i.n}</b><small>${i.num?'<output>'+S.vals[i.k]+'</output>%':i.v+'%'} · ${i.cpu} SAR/m²</small></label>${i.num?`<input type="range" min="${i.min}" max="${i.max}" value="${S.vals[i.k]}" aria-label="${i.n} savings">`:''}${i.src?'<small>From the deck\'s worked example</small>':''}</div>`).join('');
+  $$('#ivs .iv').forEach(el=>{const k=el.dataset.k;
+    el.querySelector('.tg').onchange=e=>{S.on[k]=e.target.checked;el.classList.toggle('on',e.target.checked);run()};
+    const r=el.querySelector('input[type=range]');if(r)r.oninput=()=>{S.vals[k]=+r.value;el.querySelector('output').textContent=r.value;run()};});
+}
+function pickB(i){S.b=i;$('#bSel').value=i;$('#bKwh').value=B[i].kwh;$('#bArea').value=B[i].area;run()}
+$('#bSel').innerHTML=B.map((b,i)=>`<option value="${i}">${b.id} · ${b.n}</option>`).join('');
+$('#bSel').onchange=e=>pickB(+e.target.value);$('#bKwh').oninput=run;$('#bArea').oninput=run;
+$('#runSim').onclick=()=>{const r=run();toast(`Simulated ${r.b.id}: ${(r.pct*100).toFixed(1)}% savings, payback ${Math.round(r.pay)} months`)};
+ivUI();pickB(0);
+
+/* ---- navigation ---- */
+let map;
+function go(p){$$('section.page').forEach(s=>s.hidden=s.id!=='p-'+p);$$('.nav').forEach(n=>n.setAttribute('aria-current',n.dataset.p===p?'page':'false'));
+  if(p==='dash'&&map)setTimeout(()=>map.invalidateSize(),50);if(p==='ana')tab(curTab);
+  try{parent.postMessage({demo:'screen',title:$('.nav[data-p='+p+'] b').textContent,path:'/'+p},'*')}catch(e){}}
+$$('.nav').forEach(n=>n.onclick=()=>go(n.dataset.p));$$('[data-go]').forEach(n=>n.onclick=()=>go(n.dataset.go));
+
+/* ---- map ---- */
+if(window.L){
+  map=L.map('map',{scrollWheelZoom:false}).setView([24.709,46.688],13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(map);
+  B.forEach((b,i)=>{const m=L.marker(b.ll,{icon:L.divIcon({className:'',html:`<div class="dot" style="background:${COL[b.r]}"></div>`,iconSize:[14,14]})}).addTo(map);
+    m.bindPopup(`<div class="pop"><b>${b.n}</b><br><small>${b.id} · ${b.d}</small><dl><dt>Type</dt><dd>${b.type}</dd><dt>Rating</dt><dd><span class="pill r${b.r}">${b.r}</span></dd><dt>Baseline</dt><dd>${fmt(b.kwh)} kWh</dd><dt>Area</dt><dd>${fmt(b.area)} m²</dd><dt>Intensity</dt><dd>${(b.kwh/b.area).toFixed(0)} kWh/m²</dd></dl><button class="btn btn--g" data-simb="${i}">Simulate this building</button></div>`);});
+  map.on('popupopen',e=>{const btn=e.popup.getElement().querySelector('[data-simb]');if(btn)btn.onclick=()=>{pickB(+btn.dataset.simb);go('sim')}});
+}
+
+/* ---- analytics ---- */
+const M=['J','F','M','A','M','J','J','A','S','O','N','D'];
+const base=M.map(()=>2400),opt=M.map((_,i)=>2400-i*50),hi=M.map((_,i)=>Math.round(2400-1050*(1-Math.pow(.86,i))/(1-Math.pow(.86,11))));
+const cum=M.map((_,i)=>Math.round(360*Math.pow(i/11,1.8)));
+function line(id,series,ymax,ticks,area){
+  const W=520,H=280,l=40,b=24,t=10,r=10,x=i=>l+i*(W-l-r)/11,y=v=>t+(H-t-b)*(1-v/ymax);let s='';
+  ticks.forEach(v=>s+=`<line x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-dasharray="3 3"/><text x="${l-6}" y="${y(v)+3}" text-anchor="end">${v.toLocaleString('en-US')}</text>`);
+  M.forEach((m,i)=>s+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${m}</text>`);
+  series.forEach(se=>{const d=se.d.map((v,i)=>(i?'L':'M')+x(i)+' '+y(v)).join('');
+    if(area)s+=`<path d="${d}L${x(11)} ${y(0)}L${x(0)} ${y(0)}Z" fill="${se.c}" opacity=".55"/>`;
+    s+=`<path d="${d}" fill="none" stroke="${se.c}" stroke-width="2" ${se.dash?'stroke-dasharray="5 4"':''}/>`;
+    if(se.dots)se.d.forEach((v,i)=>s+=`<circle cx="${x(i)}" cy="${y(v)}" r="3.2" fill="#fff" stroke="${se.c}" stroke-width="1.6"><title>${M[i]}: ${v.toLocaleString('en-US')}</title></circle>`)});
+  return `<svg class="ch" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>`;
+}
+let curTab='trends';
+function tab(k){curTab=k;$$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===k));const T=$('#tab');
+  if(k==='trends')T.innerHTML=`<div class="g2"><div class="card sec"><h2>Energy Consumption Trends</h2><p class="d">Monthly energy usage across all buildings</p>${line('a',[{d:base,c:'#3f3f46',dash:1},{d:opt,c:'#3b82f6',dots:1},{d:hi,c:'#10b981',dots:1}],2400,[0,600,1200,1800,2400])}<div class="legend"><span><i style="background:#3f3f46"></i>Baseline</span><span><i style="background:#3b82f6"></i>Optimized</span><span><i style="background:#10b981"></i>With interventions</span></div></div><div class="card sec"><h2>Cumulative Energy Savings</h2><p class="d">Progressive savings over time</p>${line('b',[{d:cum,c:'#34d399'}],360,[0,90,180,270,360],1)}<div class="legend"><span><i style="background:#34d399"></i>MWh saved</span></div></div></div>`;
+  if(k==='iv'){const r=IV.map(i=>({n:i.n,v:i.v})).sort((a,b)=>b.v-a.v);T.innerHTML=`<div class="card sec"><h2>Savings potential by intervention</h2><p class="d">Single-intervention savings used by the engine</p>${r.map(i=>`<div style="display:grid;grid-template-columns:160px 1fr 50px;gap:10px;align-items:center;margin:9px 0"><span>${i.n}</span><div style="height:12px;background:var(--soft);border-radius:6px"><div style="width:${i.v/40*100}%;height:100%;background:var(--g);border-radius:6px"></div></div><b>${i.v}%</b></div>`).join('')}</div>`}
+  if(k==='dist'){const ds={};B.forEach(b=>{(ds[b.d]=ds[b.d]||[]).push(b)});T.innerHTML=`<div class="card sec"><h2>Districts</h2><p class="d">Buildings on the map grouped by district</p><table><thead><tr><th>District</th><th>Buildings</th><th>Baseline kWh</th><th>Worst rating</th></tr></thead><tbody>${Object.entries(ds).map(([d,l])=>`<tr><td>${d}</td><td>${l.length}</td><td>${fmt(l.reduce((s,b)=>s+b.kwh,0))}</td><td><span class="pill r${l.map(b=>b.r).sort().pop()}">${l.map(b=>b.r).sort().pop()}</span></td></tr>`).join('')}</tbody></table></div>`}
+  if(k==='fin'){const r=run(),yrs=[0,1,2,3,4,5,6,7,8,9,10];T.innerHTML=`<div class="card sec"><h2>Financial: current scenario</h2><p class="d">${r.b.n}: cumulative savings vs. implementation cost (SAR)</p>${(()=>{const W=520,H=260,mx=Math.max(r.cost,r.sar*10)*1.05||1,x=i=>40+i*47,y=v=>10+(H-34)*(1-v/mx);let s=`<line x1="40" x2="510" y1="${y(r.cost)}" y2="${y(r.cost)}" stroke="#ef4444" stroke-dasharray="5 4"/><text x="44" y="${y(r.cost)-5}" style="fill:#ef4444">cost SAR ${fmt(r.cost)}</text>`;s+=`<path d="${yrs.map((t,i)=>(i?'L':'M')+x(t)+' '+y(r.sar*t)).join('')}" stroke="#10b981" stroke-width="2.4" fill="none"/>`;yrs.forEach(t=>s+=`<text x="${x(t)}" y="${H-6}" text-anchor="middle">y${t}</text>`);s+=`<line x1="${x(C.life)}" x2="${x(C.life)}" y1="10" y2="${H-24}" stroke="var(--mut)" stroke-dasharray="2 3"/><text x="${x(C.life)+4}" y="22">${C.life}y window</text>`;return `<svg class="ch" viewBox="0 0 ${W} ${H}">${s}</svg>`})()}</div>`}
+}
+$$('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+$('#dist').innerHTML+= [...new Set(B.map(b=>b.d))].map(d=>`<option>${d}</option>`).join('');
+$('#dist').onchange=$('#months').onchange=()=>toast('Filters apply to the live data source; this build uses the hackathon mock data');
+$('#exp').onclick=()=>{const rows=[['month','baseline','optimized','with_interventions','cumulative_mwh'],...M.map((m,i)=>[i+1,base[i],opt[i],hi[i],cum[i]])];
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));a.download='ecotwin-analytics.csv';a.click();toast('Exported ecotwin-analytics.csv')};
+
+/* ---- reports ---- */
+$$('[data-rep]').forEach(b=>b.onclick=()=>{const r=run(),w=window.open('','_blank');if(!w){toast('Allow pop-ups to open the report');return}
+  w.document.write(`<title>EcoTwin report</title><body style="font-family:system-ui;padding:40px;max-width:760px"><h1>EcoTwin · ${b.closest('.card').querySelector('h3').textContent}</h1><p>${r.b.id} · ${r.b.n} · ${r.b.d}</p><table border="1" cellpadding="8" style="border-collapse:collapse"><tr><td>Combined savings</td><td>${(r.pct*100).toFixed(1)}%</td></tr><tr><td>Energy saved</td><td>${fmt(r.kwh)} kWh/yr</td></tr><tr><td>Cost saved</td><td>SAR ${fmt(r.sar)}/yr</td></tr><tr><td>CO₂ avoided</td><td>${r.co2.toFixed(1)} t/yr</td></tr><tr><td>Implementation</td><td>SAR ${fmt(r.cost)}</td></tr><tr><td>ROI (${C.life}y)</td><td>${r.roi.toFixed(0)}%</td></tr><tr><td>Payback</td><td>${Math.round(r.pay)} months</td></tr></table><pre>${$('#steps').textContent}</pre><p style="color:#888">Synthetic data · EcoTwin hackathon prototype</p><script>print()<\/script>`);w.document.close()});
+
+/* ---- settings / theme / lang ---- */
+$$('[data-c]').forEach(i=>{i.value=C[i.dataset.c];i.oninput=()=>{const v=parseFloat(i.value);if(!isNaN(v)){C[i.dataset.c]=v;run()}}});
+const th=()=>{document.documentElement.classList.toggle('dark')};$('#theme').onclick=th;$('#theme2').onclick=th;
+const AR={brandSub:'طاقة المدينة الذكية',nDash:'لوحة التحكم',nDashS:'نظرة على المدينة والخريطة',nSim:'المحاكاة',nSimS:'بناء السيناريو',nAna:'التحليلات',nAnaS:'رسوم ورؤى',nRep:'التقارير',nRepS:'إنشاء التقارير',nSet:'الإعدادات',nSetS:'تفضيلات التطبيق',dashSub:'نظرة عامة على المدينة ورؤى تحسين الطاقة',k1:'إجمالي المباني',k2:'الطاقة الموفّرة',k3:'خفض CO₂',k4:'التوفير المالي',mapH:'خريطة المدينة التفاعلية',mapD:'اضغط على أي مبنى لعرض تفاصيله وملف استهلاكه',simSub:'اختر مبنى وتدخلات، وخذ قرار الاستثمار',run:'شغّل المحاكاة',bld:'المبنى',base:'الاستهلاك الأساسي (ك.و.س/سنة)',area:'المساحة (م²)',ivH:'التدخلات',resH:'دراسة الجدوى',r1:'طاقة موفّرة/سنة',r2:'توفير مالي/سنة',r3:'CO₂ أقل/سنة',r4:'تكلفة التنفيذ',r6:'الاسترداد',anaSub:'رؤى تحسين الطاقة ومؤشرات الأداء',a1:'استهلاك الطاقة',a3:'خفض CO₂',repSub:'ملخصات قابلة للطباعة من السيناريو الحالي',setSub:'ثوابت المحرك. غيّرها وأعد المحاكاة.'};
+const EN={};$$('[data-t]').forEach(e=>EN[e.dataset.t]=EN[e.dataset.t]||e.textContent);
+let ar=false;$('#lang').onclick=()=>{ar=!ar;document.documentElement.lang=ar?'ar':'en';document.documentElement.dir=ar?'rtl':'ltr';$$('[data-t]').forEach(e=>{const k=e.dataset.t;e.textContent=(ar?AR[k]:EN[k])||EN[k]});if(map)setTimeout(()=>map.invalidateSize(),50);toast(ar?'العربية':'English')};
+go(location.hash.slice(1)||'dash');addEventListener('hashchange',()=>go(location.hash.slice(1)||'dash'));
+})();
+</script>
+</body>
+</html>

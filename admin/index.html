@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0a0f1c">
+<title>لوحة التحكم · الموقع</title>
+<style>
+:root{--bg:#0a0f1c;--bg2:#121a2d;--bg3:#18223a;--line:rgba(238,241,244,.12);--tx:#eef1f4;--mute:#9aa3b5;--ac:#ffae3b;--ok:#3ddba0;--bad:#ff6b6b;--r:12px}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea,select{font:inherit;color:inherit}
+a{color:var(--ac)}
+.hide{display:none!important}
+header{position:sticky;top:0;z-index:20;background:rgba(10,15,28,.96);border-bottom:1px solid var(--line);padding:10px 14px calc(8px) ;padding-top:max(10px,env(safe-area-inset-top))}
+.top{display:flex;align-items:center;gap:10px}
+.top h1{font-size:16px;margin:0;flex:1}
+.top small{color:var(--mute);font-weight:400}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-top:10px;scrollbar-width:none;padding-bottom:2px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;border:1px solid var(--line);background:var(--bg2);border-radius:999px;padding:7px 14px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ac);color:#1a1205;border-color:var(--ac);font-weight:600}
+main{padding:14px 14px 120px;max-width:860px;margin:0 auto}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin:10px 0}
+.card h3{margin:0 0 8px;font-size:14px;color:var(--mute);font-weight:600}
+.grp{margin:22px 0 6px;font-size:13px;letter-spacing:.02em;color:var(--ac);font-weight:700;position:sticky;top:96px;background:var(--bg);padding:6px 0;z-index:5}
+label.f{display:block;font-size:12px;color:var(--mute);margin:8px 0 4px}
+textarea,input[type=text],input[type=url],input[type=password],input[type=search],select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 11px;outline:none;resize:vertical}
+textarea:focus,input:focus,select:focus{border-color:var(--ac)}
+textarea[dir=ltr],input[dir=ltr]{text-align:left}
+textarea.code{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;min-height:60vh;white-space:pre;overflow:auto}
+.btn{border:0;border-radius:10px;padding:10px 16px;background:var(--bg3);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--ac);color:#1a1205}
+.btn.ok{background:var(--ok);color:#04140d}
+.btn.bad{background:transparent;color:var(--bad);border:1px solid rgba(255,107,107,.4)}
+.btn.sm{padding:6px 10px;font-size:13px;font-weight:500}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>*{flex:none}
+.grow{flex:1!important;min-width:0}
+.mute{color:var(--mute);font-size:13px}
+.chg{box-shadow:inset 3px 0 0 var(--ac)}
+.bar{position:fixed;inset:auto 0 0 0;z-index:30;background:rgba(18,26,45,.98);border-top:1px solid var(--line);padding:10px 14px;padding-bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center}
+.bar .n{flex:1;font-size:13px;color:var(--mute)}
+.bar .n b{color:var(--ac)}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.sw:last-child{border:0}
+.sw input[type=range]{width:46%}
+.sw output{min-width:42px;text-align:center;color:var(--ac);font-variant-numeric:tabular-nums}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--ac)}
+input[type=color]{width:46px;height:36px;border:1px solid var(--line);border-radius:8px;background:none;padding:2px}
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.imgs figure{margin:0;background:var(--bg2);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.imgs img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:#000}
+.imgs figcaption{padding:6px 8px;font-size:11px;color:var(--mute);direction:ltr;text-align:left;word-break:break-all}
+.imgs .row{padding:0 8px 8px}
+.files button{display:block;width:100%;text-align:left;direction:ltr;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 4px;cursor:pointer;font:13px ui-monospace,monospace;color:var(--tx)}
+.files button:hover{color:var(--ac)}
+.modal{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}
+.modal .mh{display:flex;gap:8px;align-items:center;padding:8px 10px;padding-top:max(8px,env(safe-area-inset-top));background:var(--bg2);border-bottom:1px solid var(--line)}
+.modal iframe{flex:1;border:0;width:100%;background:#05070d}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--bg3);border:1px solid var(--line);padding:10px 16px;border-radius:999px;z-index:60;font-size:14px;max-width:92vw;text-align:center}
+.login{max-width:520px;margin:6vh auto;padding:0 16px}
+.login ol{padding-inline-start:20px;color:var(--mute)}
+.login li{margin:6px 0}
+code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 5px;font-size:12.5px;direction:ltr;unicode-bidi:embed}
+.pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--mute)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--ac);border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px}
+@keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<!-- ============ login ============ -->
+<section class="login hide" id="login">
+  <h1 style="font-size:22px">لوحة التحكم</h1>
+  <p class="mute">اللوحة تعدّل ملفات الموقع في مستودعك على GitHub مباشرة. كل حفظ ينشر الموقع من جديد خلال دقيقة تقريبًا. تحتاج مفتاح دخول مرة وحدة بس، ويبقى محفوظ في هذا الجوال فقط.</p>
+  <div class="card">
+    <h3>طلع مفتاح الدخول (مرة وحدة)</h3>
+    <ol>
+      <li>افتح <a id="patLink" target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new">صفحة إنشاء مفتاح في GitHub</a>.</li>
+      <li>الاسم: أي اسم، مثل <code>site-admin</code>. المدة: سنة.</li>
+      <li>في <b>Repository access</b> اختر <b>Only select repositories</b> واختر مستودع الموقع <code id="repoName">…</code>.</li>
+      <li>في <b>Permissions</b> افتح <b>Contents</b> وخلها <b>Read and write</b>. (اختياري: <b>Pages</b> = Read عشان تشوف حالة النشر).</li>
+      <li>اضغط <b>Generate token</b> وانسخ المفتاح والصقه تحت.</li>
+    </ol>
+  </div>
+  <label class="f" for="tok">مفتاح الدخول</label>
+  <input id="tok" type="password" dir="ltr" autocomplete="off" placeholder="github_pat_…">
+  <details style="margin-top:10px"><summary class="mute">المستودع (تلقائي)</summary>
+    <label class="f" for="repoIn">owner/repo</label>
+    <input id="repoIn" type="text" dir="ltr" autocomplete="off">
+  </details>
+  <div class="row" style="margin-top:14px"><button class="btn pri" id="loginBtn">دخول</button><span class="mute" id="loginMsg"></span></div>
+</section>
+
+<!-- ============ app ============ -->
+<div id="app" class="hide">
+<header>
+  <div class="top">
+    <h1>لوحة التحكم <small id="repoTag"></small></h1>
+    <a class="btn sm" id="siteLink" target="_blank" rel="noopener" href="../">الموقع ↗</a>
+    <button class="btn sm" id="logout" title="خروج">خروج</button>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-t="texts" aria-selected="true">النصوص</button>
+    <button role="tab" data-t="links">الروابط</button>
+    <button role="tab" data-t="colors">الألوان</button>
+    <button role="tab" data-t="images">الصور</button>
+    <button role="tab" data-t="settings">الإعدادات</button>
+    <button role="tab" data-t="files">الملفات (متقدم)</button>
+  </nav>
+</header>
+<main>
+  <div id="loading" class="card"><span class="spin"></span> أحمّل ملفات الموقع…</div>
+
+  <section data-p="texts" class="hide">
+    <input type="search" id="q" placeholder="ابحث في النصوص… (عربي أو English)">
+    <p class="mute">كل نص في الموقع بلغتيه. اللي يتعدل ينعلّم بخط برتقالي. ممكن تستخدم <code>&lt;em&gt;</code> للكلمة المميزة و <code>&lt;br&gt;</code> لسطر جديد.</p>
+    <div id="textList"></div>
+  </section>
+
+  <section data-p="links" class="hide"><div id="linkList"></div></section>
+
+  <section data-p="colors" class="hide">
+    <div class="card"><h3>ألوان كل مشروع</h3><p class="mute">الخلفية = لون السماء عند المشروع. المميز = لون العنوان والتوهج والأزرار.</p><div id="projColors"></div></div>
+    <div class="card"><h3>ألوان الموقع العامة</h3><div id="siteColors"></div>
+      <div class="row" style="margin-top:10px"><button class="btn sm bad" id="themeReset">رجّع الألوان الأصلية</button></div></div>
+  </section>
+
+  <section data-p="images" class="hide">
+    <p class="mute">اضغط "استبدال" واختر صورة من جوالك. اللوحة تصغّرها وتحولها WebP خفيفة قبل الرفع. صور الشاشات الثلاثية الأبعاد في <code>img/shots</code>.</p>
+    <div class="row"><button class="btn sm" id="addImg">+ رفع صورة جديدة</button><input type="file" id="addImgIn" accept="image/*" class="hide"></div>
+    <div id="imgList" class="imgs" style="margin-top:12px"></div>
+  </section>
+
+  <section data-p="settings" class="hide">
+    <div class="card"><h3>المؤثرات</h3><div id="fx"></div>
+      <div class="row" style="margin-top:8px"><button class="btn sm bad" id="fxReset">رجّع الإعدادات الأصلية</button></div></div>
+    <div class="card"><h3>العنوان والوصف (لجوجل والمشاركة)</h3><div id="seo"></div></div>
+  </section>
+
+  <section data-p="files" class="hide">
+    <div id="fileBrowse">
+      <p class="mute">تعديل مباشر لأي ملف نصي. للمتقدمين: أي خطأ هنا ممكن يخرب الموقع، والمعاينة قبل النشر تحميك. أسماء الشاشات في العالم الثلاثي الأبعاد موجودة في <code>js/stage.js</code>.</p>
+      <input type="search" id="fq" placeholder="ابحث عن ملف…" dir="ltr">
+      <div class="files card" id="fileList"></div>
+    </div>
+    <div id="fileEdit" class="hide">
+      <div class="row"><button class="btn sm" id="fileBack">→ رجوع</button><code id="filePath" class="grow"></code></div>
+      <textarea id="fileText" class="code" dir="ltr" spellcheck="false" style="margin-top:10px"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn pri sm" id="fileKeep">احفظ في التغييرات</button><button class="btn sm bad" id="fileUndo">تراجع عن تعديل الملف</button></div>
+    </div>
+  </section>
+</main>
+
+<div class="bar">
+  <div class="n" id="pending">ما فيه تغييرات</div>
+  <button class="btn" id="previewBtn">معاينة</button>
+  <button class="btn pri" id="publishBtn" disabled>انشر</button>
+</div>
+</div>
+
+<div class="modal hide" id="pv">
+  <div class="mh"><button class="btn sm" id="pvClose">✕ إغلاق</button><span class="mute grow">معاينة قبل النشر (غير منشورة)</span><button class="btn sm" id="pvEn">EN</button></div>
+  <iframe id="pvFrame" title="معاينة"></iframe>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const LS = { tok: 'adm.tok', repo: 'adm.repo' };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const toast = (m, ms = 2600) => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = m; document.body.append(t); setTimeout(() => t.remove(), ms); };
+
+// ---------- where the site lives ----------
+const guessRepo = () => {
+  const h = location.hostname, m = h.match(/^([^.]+)\.github\.io$/i);
+  if (m) { const seg = location.pathname.split('/').filter(Boolean)[0]; return seg && seg !== 'admin' ? `${m[1]}/${seg}` : `${m[1]}/${h}`; }
+  return '';
+};
+let REPO = localStorage.getItem(LS.repo) || guessRepo(), TOK = localStorage.getItem(LS.tok) || '', BR = 'main';
+const SITE = new URL('../', location.href).href;
+
+// ---------- GitHub API ----------
+const api = async (path, opt = {}) => {
+  const r = await fetch('https://api.github.com' + path, { ...opt, headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + TOK, 'X-GitHub-Api-Version': '2022-11-28', ...(opt.body ? { 'Content-Type': 'application/json' } : {}) }, cache: 'no-store' });
+  if (!r.ok) { let m = r.status + ''; try { m += ' ' + (await r.json()).message; } catch (e) {} const er = new Error(m); er.status = r.status; throw er; }
+  return r.status === 204 ? null : r.json();
+};
+const b64ToText = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, '')), c => c.charCodeAt(0)));
+const textToB64 = t => { const u = new TextEncoder().encode(t); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+const getText = async path => { const sha = tree.find(f => f.path === path); if (!sha) throw new Error('missing ' + path); const b = await api(`/repos/${REPO}/git/blobs/${sha.sha}`); return b64ToText(b.content); };
+
+// ---------- state ----------
+let tree = [], headSha = '';
+const orig = {}, changes = {};            // path -> original text ; path -> {text} | {b64, preview}
+let doc = null, cssRoot = {}, theme = {}, cfg = {};
+const CFG0 = { dust: 1, warp: 1, tilt: 1, parallax: 1, ease: 0.09, haptic: true, portal: true, live: true };
+
+const serialize = d => '<!doctype html>\n' + d.documentElement.outerHTML + '\n';
+const markIndex = () => { const t = serialize(doc); if (t === orig['index.html']) delete changes['index.html']; else changes['index.html'] = { text: t }; refreshBar(); };
+const setChange = (path, text) => { if (text === orig[path]) delete changes[path]; else changes[path] = { text }; refreshBar(); };
+const refreshBar = () => {
+  const n = Object.keys(changes).length;
+  $('#pending').innerHTML = n ? `<b>${n}</b> ${n === 1 ? 'ملف تغيّر' : 'ملفات تغيرت'}: ${Object.keys(changes).map(esc).join('، ')}` : 'ما فيه تغييرات';
+  $('#publishBtn').disabled = !n;
+};
+addEventListener('beforeunload', e => { if (Object.keys(changes).length) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---------- login ----------
+const showLogin = msg => {
+  $('#login').classList.remove('hide'); $('#app').classList.add('hide');
+  $('#repoIn').value = REPO; $('#repoName').textContent = REPO.split('/')[1] || 'مستودع الموقع';
+  const o = REPO.split('/')[0];
+  $('#patLink').href = 'https://github.com/settings/personal-access-tokens/new?name=site-admin&description=Edit%20my%20site%20from%20the%20admin%20panel&expires_in=365' + (o ? '&target_name=' + encodeURIComponent(o) : '') + '&contents=write&pages=read';
+  if (msg) $('#loginMsg').textContent = msg;
+};
+$('#loginBtn').onclick = async () => {
+  TOK = $('#tok').value.trim(); REPO = $('#repoIn').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, '');
+  if (!TOK || !/^[^/\s]+\/[^/\s]+$/.test(REPO)) return ($('#loginMsg').textContent = 'تأكد من المفتاح واسم المستودع');
+  $('#loginMsg').innerHTML = '<span class="spin"></span>';
+  try {
+    const r = await api(`/repos/${REPO}`);
+    if (r.permissions && r.permissions.push === false) throw new Error('المفتاح ما عنده صلاحية كتابة (Contents: Read and write)');
+    localStorage.setItem(LS.tok, TOK); localStorage.setItem(LS.repo, REPO); BR = r.default_branch || 'main';
+    $('#tok').value = ''; start();
+  } catch (e) { $('#loginMsg').textContent = e.status === 401 ? 'المفتاح غير صحيح أو منتهي' : e.status === 404 ? 'ما لقيت المستودع، أو المفتاح ما يشمله' : e.message; }
+};
+$('#logout').onclick = () => { if (Object.keys(changes).length && !confirm('عندك تغييرات ما نشرتها. تطلع؟')) return; localStorage.removeItem(LS.tok); location.reload(); };
+
+// ---------- load ----------
+async function start() {
+  $('#login').classList.add('hide'); $('#app').classList.remove('hide'); $('#repoTag').textContent = REPO;
+  $('#siteLink').href = SITE;
+  try {
+    const repo = await api(`/repos/${REPO}`); BR = repo.default_branch || 'main';
+    const ref = await api(`/repos/${REPO}/git/ref/heads/${BR}`); headSha = ref.object.sha;
+    const c = await api(`/repos/${REPO}/git/commits/${headSha}`);
+    tree = (await api(`/repos/${REPO}/git/trees/${c.tree.sha}?recursive=1`)).tree.filter(f => f.type === 'blob');
+    const want = ['index.html', 'css/site.css', 'css/theme.css', 'js/config.js'];
+    const got = await Promise.all(want.map(p => tree.find(f => f.path === p) ? getText(p) : Promise.resolve('')));
+    want.forEach((p, i) => orig[p] = got[i]);
+  } catch (e) {
+    if (e.status === 401 || e.status === 403 || e.status === 404) { localStorage.removeItem(LS.tok); return showLogin('ادخل من جديد: ' + e.message); }
+    $('#loading').textContent = 'ما قدرت أحمّل: ' + e.message; return;
+  }
+  doc = new DOMParser().parseFromString(orig['index.html'], 'text/html');
+  const m = orig['css/site.css'].match(/:root\s*\{([^}]*)\}/); cssRoot = {};
+  if (m) m[1].split(';').forEach(d => { const k = d.indexOf(':'); if (k < 0) return; const n = d.slice(0, k).trim(), v = d.slice(k + 1).trim(); if (/^--/.test(n)) cssRoot[n] = v; });
+  theme = {}; const tm = orig['css/theme.css'].match(/:root\s*\{([^}]*)\}/);
+  if (tm) tm[1].split(';').forEach(d => { const k = d.indexOf(':'); if (k < 0) return; theme[d.slice(0, k).trim()] = d.slice(k + 1).replace(/!important/, '').trim(); });
+  cfg = {}; try { const j = orig['js/config.js'].match(/SITE_CONFIG\s*=\s*(\{[\s\S]*?\})\s*;?\s*$/m); if (j) cfg = JSON.parse(j[1]); } catch (e) { cfg = {}; }
+  $('#loading').classList.add('hide');
+  buildTexts(); buildLinks(); buildColors(); buildImages(); buildSettings(); buildFiles();
+  tab(sessionStorage.getItem('adm.tab') || 'texts'); refreshBar();
+}
+
+// ---------- tabs ----------
+const tab = t => { $$('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); $$('main>section').forEach(s => s.classList.toggle('hide', s.dataset.p !== t)); sessionStorage.setItem('adm.tab', t); scrollTo(0, 0); };
+$$('.tabs button').forEach(b => b.onclick = () => tab(b.dataset.t));
+
+// ---------- texts ----------
+const AR = /[؀-ۿ]/;
+const groupOf = el => {
+  const d = el.closest('dialog.dossier'); if (d) return 'ملف المشروع: ' + (d.getAttribute('aria-label') || d.id);
+  const p = el.closest('.hud__p'); if (p) { const s = p.dataset.s; if (s === 'intro') return 'الافتتاحية'; if (/^f\d$/.test(s)) return 'أرقام الميدان'; if (s === 'end') return 'نهاية الرحلة'; const h = p.querySelector('h3,h2'); return 'المشروع: ' + (h ? h.textContent.trim() : s); }
+  if (el.closest('#nav') || el.closest('.skip')) return 'الشريط العلوي';
+  if (el.closest('#cmdk')) return 'البحث';
+  if (el.closest('#path')) return 'المسار';
+  if (el.closest('#contact')) return 'التواصل';
+  if (el.closest('#work')) return 'العالم الثلاثي الأبعاد';
+  return 'أخرى';
+};
+let items = [];
+function collect() {
+  items = [];
+  $$('body *', doc).forEach(el => {
+    if (el.closest('script,style,svg,template')) return;
+    if (el.hasAttribute('data-en')) items.push({ el, kind: 'html', ar: () => el.innerHTML.trim(), en: () => el.getAttribute('data-en'), setAr: v => { el.innerHTML = v; }, setEn: v => el.setAttribute('data-en', v) });
+    else if (!el.children.length && el.textContent.trim() && !el.closest('[data-en]') && !['TITLE', 'OPTION'].includes(el.tagName) && !el.closest('.stage'))
+      items.push({ el, kind: 'plain', ar: () => el.textContent.trim(), setAr: v => { el.textContent = v; } });
+    if (el.hasAttribute('data-en-label')) items.push({ el, kind: 'label', ar: () => el.getAttribute('aria-label') || '', en: () => el.getAttribute('data-en-label'), setAr: v => el.setAttribute('aria-label', v), setEn: v => el.setAttribute('data-en-label', v) });
+    if (el.hasAttribute('data-en-ph')) items.push({ el, kind: 'ph', ar: () => el.getAttribute('placeholder') || '', en: () => el.getAttribute('data-en-ph'), setAr: v => el.setAttribute('placeholder', v), setEn: v => el.setAttribute('data-en-ph', v) });
+  });
+}
+const grow = t => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 420) + 'px'; };
+function buildTexts() {
+  collect();
+  const box = $('#textList'); box.innerHTML = ''; let last = '';
+  items.forEach((it, i) => {
+    const g = groupOf(it.el); if (g !== last) { last = g; const h = document.createElement('div'); h.className = 'grp'; h.textContent = g; box.append(h); }
+    const c = document.createElement('div'); c.className = 'card'; c.dataset.i = i;
+    const tag = it.kind === 'label' ? 'وصف لقارئ الشاشة' : it.kind === 'ph' ? 'نص داخل خانة' : it.kind === 'plain' ? 'نص واحد للغتين' : '';
+    c.innerHTML = (tag ? `<span class="pill">${tag}</span>` : '') +
+      `<label class="f">عربي</label><textarea rows="1" data-l="ar"></textarea>` +
+      (it.en ? `<label class="f">English</label><textarea rows="1" dir="ltr" data-l="en"></textarea>` : '');
+    const ta = c.querySelector('[data-l=ar]'), te = c.querySelector('[data-l=en]');
+    ta.value = it.ar(); if (te) te.value = it.en();
+    const a0 = ta.value, e0 = te ? te.value : '';
+    const sync = () => { it.setAr(ta.value); if (te) it.setEn(te.value); c.classList.toggle('chg', ta.value !== a0 || (te && te.value !== e0)); markIndex(); };
+    ta.oninput = () => { grow(ta); sync(); }; if (te) te.oninput = () => { grow(te); sync(); };
+    const li = it.el.closest('li');
+    if (li && it.kind !== 'label') {
+      const r = document.createElement('div'); r.className = 'row'; r.style.marginTop = '8px';
+      r.innerHTML = '<button class="btn sm" data-a="dup">نسخ هذا البند</button><button class="btn sm" data-a="up">↑</button><button class="btn sm" data-a="down">↓</button><button class="btn sm bad" data-a="del">حذف البند</button>';
+      r.onclick = e => { const a = e.target.dataset.a; if (!a) return;
+        if (a === 'dup') li.after(li.cloneNode(true));
+        if (a === 'del') { if (!confirm('تحذف هذا البند كامل؟')) return; li.remove(); }
+        if (a === 'up' && li.previousElementSibling) li.previousElementSibling.before(li);
+        if (a === 'down' && li.nextElementSibling) li.nextElementSibling.after(li);
+        markIndex(); buildTexts(); filterTexts(); toast('تم'); };
+      c.append(r);
+    }
+    box.append(c);
+  });
+  requestAnimationFrame(() => $$('#textList textarea').forEach(grow));
+}
+const filterTexts = () => { const q = $('#q').value.trim().toLowerCase(); $$('#textList .card').forEach(c => { const t = [...c.querySelectorAll('textarea')].map(x => x.value.toLowerCase()).join(' '); c.classList.toggle('hide', !!q && !t.includes(q)); }); $$('#textList .grp').forEach(g => { let n = g.nextElementSibling, any = false; while (n && !n.classList.contains('grp')) { if (!n.classList.contains('hide')) any = true; n = n.nextElementSibling; } g.classList.toggle('hide', !any); }); };
+$('#q').oninput = filterTexts;
+
+// ---------- links ----------
+function buildLinks() {
+  const box = $('#linkList'); box.innerHTML = '<p class="mute">روابط الأزرار في الموقع (لينكدإن، GitHub، X، النسخ الكاملة…). اكتب الرابط كامل يبدأ بـ https://، أو mailto: للإيميل.</p>';
+  $$('a[href]', doc).filter(a => !/^#/.test(a.getAttribute('href'))).forEach(a => {
+    const c = document.createElement('div'); c.className = 'card';
+    c.innerHTML = `<h3>${esc(a.textContent.trim() || a.getAttribute('aria-label') || 'رابط')} <span class="pill">${esc(groupOf(a))}</span></h3><input type="url" dir="ltr">
+      <label class="row" style="margin-top:8px;gap:6px"><input type="checkbox"> <span class="mute">يفتح في صفحة جديدة</span></label>`;
+    const i = c.querySelector('input[type=url]'), nb = c.querySelector('input[type=checkbox]'); i.value = a.getAttribute('href'); nb.checked = a.getAttribute('target') === '_blank';
+    const h0 = i.value, n0 = nb.checked;
+    const sync = () => { a.setAttribute('href', i.value.trim()); if (nb.checked) { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener'); } else { a.removeAttribute('target'); } c.classList.toggle('chg', i.value !== h0 || nb.checked !== n0); markIndex(); };
+    i.oninput = sync; nb.onchange = sync; box.append(c);
+  });
+}
+
+// ---------- colours ----------
+const toHex = v => { if (/^#[0-9a-f]{6}$/i.test(v)) return v.toLowerCase(); if (/^#[0-9a-f]{3}$/i.test(v)) return '#' + v.slice(1).split('').map(x => x + x).join('').toLowerCase(); return null; };
+const NAMES = { '--night': 'خلفية الليل', '--night2': 'خلفية ليل ثانية', '--tent': 'نص فاتح', '--white': 'أبيض', '--ink': 'حبر غامق', '--ink2': 'حبر رمادي', '--amber': 'العنبري (اللون المميز)', '--amber2': 'عنبري فاتح', '--dmute': 'نص باهت (ليل)', '--dline': 'خطوط (ليل)', '--lline': 'خطوط (نهار)' };
+function projStyleEls(k) { return [...$$(`.hud__p[data-s="${k}"]`, doc), ...$$('.ch__stage', doc).filter(s => s.querySelector(`.stage[data-proj="${k}"]`)), ...$$(`[data-proj="${k}"][style*="--c"]`, doc)]; }
+const styleVar = (el, n) => { const m = (el.getAttribute('style') || '').match(new RegExp(n + '\\s*:\\s*([^;]+)')); return m ? m[1].trim() : ''; };
+const setStyleVar = (el, n, v) => { let s = el.getAttribute('style') || ''; s = new RegExp(n + '\\s*:').test(s) ? s.replace(new RegExp(n + '\\s*:\\s*[^;]+'), n + ':' + v) : (s ? s.replace(/;?$/, ';') : '') + n + ':' + v; el.setAttribute('style', s); };
+const colorRow = (label, val, on) => {
+  const r = document.createElement('div'); r.className = 'sw';
+  const hex = toHex(val);
+  r.innerHTML = `<span class="grow">${esc(label)}</span>` + (hex ? `<input type="color">` : '') + `<input type="text" dir="ltr" style="width:130px">`;
+  const c = r.querySelector('input[type=color]'), t = r.querySelector('input[type=text]'); t.value = val; if (c) c.value = hex;
+  if (c) c.oninput = () => { t.value = c.value; on(c.value); };
+  t.onchange = () => { const h = toHex(t.value.trim()); if (c && h) c.value = h; on(t.value.trim()); };
+  return r;
+};
+function buildColors() {
+  const pc = $('#projColors'); pc.innerHTML = '';
+  $$('.hud__p--proj', doc).forEach(p => {
+    const k = p.dataset.s, name = (p.querySelector('h3,h2') || {}).textContent || k, els = projStyleEls(k);
+    const h = document.createElement('div'); h.className = 'grp'; h.style.position = 'static'; h.textContent = name.trim(); pc.append(h);
+    pc.append(colorRow('الخلفية', styleVar(p, '--cbg'), v => { els.forEach(e => setStyleVar(e, '--cbg', v)); markIndex(); }));
+    pc.append(colorRow('اللون المميز', styleVar(p, '--cac'), v => { els.forEach(e => setStyleVar(e, '--cac', v)); markIndex(); }));
+  });
+  const sc = $('#siteColors'); sc.innerHTML = '';
+  Object.entries(cssRoot).filter(([n, v]) => /^#|^rgb/.test(v)).forEach(([n, v]) => {
+    sc.append(colorRow((NAMES[n] || n) + '  ' + n, theme[n] || v, nv => { if (nv === cssRoot[n]) delete theme[n]; else theme[n] = nv; saveTheme(); }));
+  });
+}
+const saveTheme = () => {
+  const keys = Object.keys(theme);
+  const t = '/* Colours chosen in the admin panel (/admin). Empty = the original design. */\n' + (keys.length ? ':root{' + keys.map(k => `${k}:${theme[k]}`).join(';') + '}\n' : '');
+  setChange('css/theme.css', t);
+};
+$('#themeReset').onclick = () => { theme = {}; saveTheme(); buildColors(); toast('رجعت الألوان الأصلية (انشر عشان تثبت)'); };
+
+// ---------- images ----------
+const rawUrl = p => `https://raw.githubusercontent.com/${REPO}/${BR}/${p.split('/').map(encodeURIComponent).join('/')}`;
+function buildImages() {
+  const box = $('#imgList'); box.innerHTML = '';
+  tree.filter(f => /^img\/.*\.(webp|png|jpe?g|gif|svg|avif)$/i.test(f.path)).forEach(f => {
+    const fig = document.createElement('figure'); const ch = changes[f.path];
+    fig.innerHTML = `<img alt="" loading="lazy"><figcaption></figcaption><div class="row"><button class="btn sm">استبدال</button><input type="file" accept="image/*" class="hide"></div>`;
+    fig.querySelector('img').src = ch && ch.preview ? ch.preview : rawUrl(f.path); fig.querySelector('figcaption').textContent = f.path;
+    if (ch) fig.classList.add('chg');
+    const inp = fig.querySelector('input'); fig.querySelector('button').onclick = () => inp.click();
+    inp.onchange = async () => { const file = inp.files[0]; if (!file) return;
+      try { const old = fig.querySelector('img'); const w0 = old.naturalWidth || 1600; const r = await encodeImage(file, f.path, Math.max(w0, 400)); changes[f.path] = r; refreshBar(); buildImages(); toast('جاهزة. اضغط "انشر" لما تخلص'); }
+      catch (e) { toast('ما قدرت أقرأ الصورة: ' + e.message); } };
+    box.append(fig);
+  });
+}
+async function encodeImage(file, path, maxW) {
+  if (/\.svg$/i.test(path)) { const t = await file.text(); return { text: t, preview: URL.createObjectURL(file) }; }
+  const bm = await createImageBitmap(file);
+  const s = Math.min(1, Math.min(maxW, 2400) / bm.width), w = Math.round(bm.width * s), h = Math.round(bm.height * s);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').drawImage(bm, 0, 0, w, h);
+  const type = /\.png$/i.test(path) ? 'image/png' : /\.jpe?g$/i.test(path) ? 'image/jpeg' : 'image/webp';
+  const blob = await new Promise(r => cv.toBlob(r, type, .86));
+  if (!blob) throw new Error('encode');
+  const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(',')[1]); fr.readAsDataURL(blob); });
+  return { b64, preview: URL.createObjectURL(blob), w, h };
+}
+$('#addImg').onclick = () => $('#addImgIn').click();
+$('#addImgIn').onchange = async () => {
+  const file = $('#addImgIn').files[0]; if (!file) return;
+  const name = (prompt('اسم الملف (إنجليزي بدون مسافات):', file.name.replace(/\.[^.]+$/, '').replace(/[^a-z0-9-_]+/gi, '-').toLowerCase()) || '').trim();
+  if (!name) return; const path = 'img/uploads/' + name.replace(/[^a-z0-9-_]+/gi, '-') + '.webp';
+  try { changes[path] = await encodeImage(file, path, 2000); tree.push({ path, type: 'blob', sha: '' }); refreshBar(); buildImages(); toast('أضفتها: ' + path); } catch (e) { toast('ما قدرت: ' + e.message); }
+};
+
+// ---------- settings ----------
+const FX = [
+  ['dust', 'كثافة الغبار (النجوم)', 0, 2, .05, 'أقل = أخف على الجوالات الضعيفة'],
+  ['warp', 'لمعان الغبار مع السرعة', 0, 2, .05, '0 = بدون'],
+  ['tilt', 'ميلان العالم مع الجوال', 0, 2, .05, '0 = مطفي'],
+  ['parallax', 'ميلان العالم مع الماوس (كمبيوتر)', 0, 2, .05, '0 = مطفي'],
+  ['ease', 'سرعة لحاق الكاميرا', .03, .25, .005, 'أقل = أنعم وأبطأ']
+];
+const FXB = [['portal', 'بوابة الضوء بين المشاريع'], ['haptic', 'اهتزازة خفيفة عند الوصول لمشروع (أندرويد)'], ['live', 'تشغيل التطبيق الحي على الشاشة الرئيسية (كمبيوتر)']];
+const saveCfg = () => {
+  const out = {}; Object.keys(CFG0).forEach(k => { if (k in cfg && cfg[k] !== CFG0[k]) out[k] = cfg[k]; });
+  setChange('js/config.js', '/* Effects tuned in the admin panel (/admin). */\nwindow.SITE_CONFIG = ' + JSON.stringify(out) + ';\n');
+};
+function buildSettings() {
+  const fx = $('#fx'); fx.innerHTML = '';
+  FX.forEach(([k, label, min, max, step, hint]) => {
+    const r = document.createElement('div'); r.className = 'sw';
+    r.innerHTML = `<span class="grow">${label}<br><span class="mute">${hint}</span></span><input type="range" min="${min}" max="${max}" step="${step}"><output></output>`;
+    const i = r.querySelector('input'), o = r.querySelector('output'); i.value = k in cfg ? cfg[k] : CFG0[k]; o.textContent = (+i.value).toFixed(k === 'ease' ? 3 : 2);
+    i.oninput = () => { cfg[k] = +i.value; o.textContent = (+i.value).toFixed(k === 'ease' ? 3 : 2); saveCfg(); };
+    fx.append(r);
+  });
+  FXB.forEach(([k, label]) => {
+    const r = document.createElement('label'); r.className = 'sw'; r.innerHTML = `<span class="grow">${label}</span><input type="checkbox">`;
+    const i = r.querySelector('input'); i.checked = k in cfg ? !!cfg[k] : CFG0[k]; i.onchange = () => { cfg[k] = i.checked; saveCfg(); }; fx.append(r);
+  });
+  const seo = $('#seo'); seo.innerHTML = '';
+  const meta = (sel, attr, label, big) => {
+    const el = $(sel, doc); if (!el) return;
+    const w = document.createElement('div'); w.innerHTML = `<label class="f">${label}</label>` + (big ? '<textarea rows="3"></textarea>' : '<input type="text">');
+    const i = w.querySelector('input,textarea'); i.value = attr ? el.getAttribute(attr) : el.textContent;
+    i.oninput = () => { attr ? el.setAttribute(attr, i.value) : (el.textContent = i.value); markIndex(); }; seo.append(w);
+  };
+  meta('title', null, 'عنوان الصفحة (يظهر في التبويب وجوجل)');
+  meta('meta[name=description]', 'content', 'الوصف (جوجل)', true);
+  meta('meta[property="og:title"]', 'content', 'عنوان المشاركة (واتساب، X، لينكدإن)');
+  meta('meta[property="og:description"]', 'content', 'وصف المشاركة', true);
+}
+$('#fxReset').onclick = () => { cfg = {}; saveCfg(); buildSettings(); toast('رجعت الإعدادات الأصلية (انشر عشان تثبت)'); };
+
+// ---------- files (advanced) ----------
+let curFile = '';
+const TEXT = /\.(html|css|js|json|svg|txt|md|xml|webmanifest)$/i;
+function buildFiles() {
+  const q = ($('#fq').value || '').toLowerCase(), box = $('#fileList'); box.innerHTML = '';
+  tree.filter(f => TEXT.test(f.path) && f.path.toLowerCase().includes(q)).sort((a, b) => (a.path.split('/').length - b.path.split('/').length) || a.path.localeCompare(b.path)).forEach(f => {
+    const b = document.createElement('button'); b.textContent = (changes[f.path] ? '● ' : '') + f.path; b.onclick = () => openFile(f.path); box.append(b);
+  });
+}
+$('#fq').oninput = buildFiles;
+async function openFile(p) {
+  curFile = p; $('#filePath').textContent = p; $('#fileText').value = '…';
+  $('#fileBrowse').classList.add('hide'); $('#fileEdit').classList.remove('hide');
+  try {
+    if (!(p in orig)) orig[p] = await getText(p);
+    $('#fileText').value = p === 'index.html' ? serialize(doc) : (changes[p] && changes[p].text != null ? changes[p].text : orig[p]);
+    if (/\.min\.js$|vendor\//.test(p)) toast('هذا ملف مضغوط أو مكتبة: الأفضل ما تعدله', 4000);
+  } catch (e) { $('#fileText').value = 'ما قدرت أفتحه: ' + e.message; }
+}
+$('#fileBack').onclick = () => { $('#fileEdit').classList.add('hide'); $('#fileBrowse').classList.remove('hide'); buildFiles(); };
+$('#fileKeep').onclick = () => {
+  const t = $('#fileText').value;
+  if (curFile === 'index.html') { doc = new DOMParser().parseFromString(t, 'text/html'); markIndex(); buildTexts(); buildLinks(); buildColors(); buildSettings(); }
+  else { setChange(curFile, t); if (curFile === 'css/theme.css' || curFile === 'js/config.js') toast('ملاحظة: تبويب الألوان والإعدادات يكتب فوق هذا الملف إذا عدلت فيهم'); }
+  toast('انحفظ في التغييرات. اضغط "انشر" لما تخلص');
+};
+$('#fileUndo').onclick = () => { if (curFile === 'index.html') { doc = new DOMParser().parseFromString(orig['index.html'], 'text/html'); markIndex(); buildTexts(); buildLinks(); buildColors(); buildSettings(); } else { delete changes[curFile]; refreshBar(); } openFile(curFile); };
+
+// ---------- preview ----------
+let pvEn = false;
+function previewHtml() {
+  const d = new DOMParser().parseFromString(serialize(doc), 'text/html');
+  const base = d.createElement('base'); base.href = SITE; d.head.prepend(base);
+  const swap = (sel, attr, path, type) => { const el = $(sel, d); if (!el || !changes[path] || changes[path].text == null) return; el.setAttribute(attr, URL.createObjectURL(new Blob([changes[path].text], { type }))); };
+  swap('link[href="css/theme.css"]', 'href', 'css/theme.css', 'text/css');
+  swap('link[href="css/site.css"]', 'href', 'css/site.css', 'text/css');
+  swap('script[src="js/config.js"]', 'src', 'js/config.js', 'text/javascript');
+  ['js/site.js', 'js/stage.js', 'js/ui.js', 'js/world.min.js'].forEach(p => swap(`script[src="${p}"]`, 'src', p, 'text/javascript'));
+  // replaced images: point every reference at the new picture
+  Object.entries(changes).forEach(([p, c]) => { if (!c.preview) return; $$(`img[src="${p}"],img[data-src="${p}"]`, d).forEach(i => { i.setAttribute('src', c.preview); i.removeAttribute('data-src'); }); });
+  if (pvEn) { const s = d.createElement('script'); s.textContent = "try{localStorage.setItem('lang','en')}catch(e){}"; d.head.prepend(s); }
+  else { const s = d.createElement('script'); s.textContent = "try{localStorage.setItem('lang','ar')}catch(e){}"; d.head.prepend(s); }
+  return serialize(d);
+}
+const openPreview = () => { $('#pv').classList.remove('hide'); $('#pvFrame').srcdoc = previewHtml(); $('#pvEn').textContent = pvEn ? 'ع' : 'EN'; };
+$('#previewBtn').onclick = openPreview;
+$('#pvEn').onclick = () => { pvEn = !pvEn; openPreview(); };
+$('#pvClose').onclick = () => { $('#pv').classList.add('hide'); $('#pvFrame').srcdoc = ''; try { localStorage.removeItem('lang'); } catch (e) {} };
+
+// ---------- publish: one commit with every changed file ----------
+$('#publishBtn').onclick = async () => {
+  const paths = Object.keys(changes); if (!paths.length) return;
+  const msg = prompt('وصف قصير للتعديل (اختياري):', 'تحديث من لوحة التحكم'); if (msg === null) return;
+  const btn = $('#publishBtn'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> أنشر…';
+  try {
+    const ref = await api(`/repos/${REPO}/git/ref/heads/${BR}`), parent = ref.object.sha;
+    const pc = await api(`/repos/${REPO}/git/commits/${parent}`);
+    const entries = [];
+    for (const p of paths) {
+      const c = changes[p];
+      const blob = await api(`/repos/${REPO}/git/blobs`, { method: 'POST', body: JSON.stringify(c.b64 != null ? { content: c.b64, encoding: 'base64' } : { content: textToB64(c.text), encoding: 'base64' }) });
+      entries.push({ path: p, mode: '100644', type: 'blob', sha: blob.sha });
+    }
+    const nt = await api(`/repos/${REPO}/git/trees`, { method: 'POST', body: JSON.stringify({ base_tree: pc.tree.sha, tree: entries }) });
+    const nc = await api(`/repos/${REPO}/git/commits`, { method: 'POST', body: JSON.stringify({ message: msg || 'تحديث من لوحة التحكم', tree: nt.sha, parents: [parent] }) });
+    await api(`/repos/${REPO}/git/refs/heads/${BR}`, { method: 'PATCH', body: JSON.stringify({ sha: nc.sha }) });
+    paths.forEach(p => { if (changes[p].text != null) orig[p] = changes[p].text; const t = tree.find(f => f.path === p); const e = entries.find(x => x.path === p); if (t) t.sha = e.sha; else tree.push({ path: p, type: 'blob', sha: e.sha }); delete changes[p]; });
+    headSha = nc.sha; refreshBar(); buildTexts(); buildImages(); buildFiles();
+    btn.textContent = 'انشر';
+    watchDeploy(nc.sha);
+  } catch (e) { btn.textContent = 'انشر'; btn.disabled = false; toast('ما انتشر: ' + e.message, 5000); }
+};
+async function watchDeploy(sha) {
+  const el = $('#pending'); el.innerHTML = '<span class="spin"></span> انحفظ. GitHub يبني الموقع الحين…';
+  for (let i = 0; i < 40; i++) {
+    await new Promise(r => setTimeout(r, 6000));
+    try {
+      const b = await api(`/repos/${REPO}/pages/builds/latest`);
+      if (b.commit === sha && b.status === 'built') { el.innerHTML = '✅ انتشر. افتح الموقع (لو شفت النسخة القديمة، انتظر دقائق أو حدّث الصفحة)'; toast('✅ الموقع تحدّث'); return; }
+      if (b.commit === sha && b.status === 'errored') { el.textContent = '⚠️ البناء فشل في GitHub: ' + ((b.error && b.error.message) || ''); return; }
+    } catch (e) { if (e.status === 403 || e.status === 404) { el.innerHTML = '✅ انحفظ. الموقع يتحدث خلال دقيقة إلى ١٠ دقائق.'; return; } }
+  }
+  el.innerHTML = '✅ انحفظ. لو ما تحدث الموقع، انتظر شوي وحدّث الصفحة.';
+}
+
+// ---------- go ----------
+if (TOK && REPO) start(); else showLogin();
+})();
+</script>
+</body>
+</html>

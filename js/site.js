@@ -1,0 +1,155 @@
+/* Page behaviour: smooth scroll, the three story beats, nav state, EcoTwin engine. */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const G = typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined';
+
+let lenis = null;
+if (!RM && typeof Lenis !== 'undefined') {
+  lenis = new Lenis({ lerp: 0.11, smoothWheel: true });
+  if (G) { lenis.on('scroll', ScrollTrigger.update); gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0); }
+  else { const raf = t => { lenis.raf(t); requestAnimationFrame(raf); }; requestAnimationFrame(raf); }
+}
+$$('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
+  const id = a.getAttribute('href'); if (id.length < 2) return;
+  const el = $(id); if (!el) return;
+  e.preventDefault();
+  lenis ? lenis.scrollTo(el, { offset: 0, duration: 1.4 }) : el.scrollIntoView({ behavior: RM ? 'auto' : 'smooth' });
+}));
+
+/* ---------- language: Arabic first; English from the EN button, ?lang=en, or the last choice ---------- */
+{
+  const html = document.documentElement, btn = $('#langBtn'), desc = $('meta[name=description]');
+  const els = $$('[data-en]'), labs = $$('[data-en-label]');
+  els.forEach(el => { el.dataset.ar = el.innerHTML; });
+  labs.forEach(el => { el.dataset.arLabel = el.getAttribute('aria-label'); });
+  const META = {
+    ar: [document.title, desc.content],
+    en: ['Rayan Filfilan: systems from the Hajj field', 'Rayan Filfilan, Computer Science student at Umm Al-Qura University, Makkah. He worked Hajj 1447 field operations and builds systems for what he saw. Every project here is a working model you can try.']
+  };
+  let cur = 'ar';
+  const set = l => {
+    if (l === cur) return; cur = l;
+    const en = l === 'en';
+    html.lang = l; html.dir = en ? 'ltr' : 'rtl';
+    els.forEach(el => { el.innerHTML = en ? el.dataset.en : el.dataset.ar; });
+    labs.forEach(el => el.setAttribute('aria-label', en ? el.dataset.enLabel : el.dataset.arLabel));
+    [document.title, desc.content] = META[l];
+    btn.textContent = en ? 'ع' : 'EN'; btn.lang = en ? 'ar' : 'en';
+    btn.setAttribute('aria-label', en ? 'اقرأ بالعربية' : 'Read in English');
+    try { localStorage.setItem('lang', l); } catch (e) {}
+    const u = new URL(location.href); en ? u.searchParams.set('lang', 'en') : u.searchParams.delete('lang'); try { history.replaceState(null, '', u); } catch (e) {}
+    dispatchEvent(new CustomEvent('langchange', { detail: l }));
+  };
+  btn.addEventListener('click', () => set(cur === 'ar' ? 'en' : 'ar'));
+  let want = new URLSearchParams(location.search).get('lang');
+  if (!want) { try { want = localStorage.getItem('lang'); } catch (e) {} }
+  if (want === 'en') set('en');
+}
+
+/* ---------- manifesto: the words light up as you read down the page ---------- */
+{
+  const m = $('#manifest');
+  let words = [], mTop = 0, mH = 1, lastK = -1;
+  // v20: measured when the page changes size, not on every scroll event
+  const measure = () => { const r = m.getBoundingClientRect(); mTop = r.top + scrollY; mH = r.height; lastK = -1; tick(); };
+  const tick = () => {
+    const top = mTop - scrollY, vh = innerHeight;
+    const p = RM ? 1 : Math.min(1, Math.max(0, (vh * 0.88 - top) / (mH + vh * 0.45)));
+    const k = Math.round(p * words.length); if (k === lastK) return; lastK = k;
+    words.forEach((w, i) => w.classList.toggle('is-lit', i < k));
+  };
+  const split = () => {                                   // wrap each word in a span, keeping <em> around its words
+    const walk = n => [...n.childNodes].forEach(c => {
+      if (c.nodeType !== 3) return walk(c);
+      const f = document.createDocumentFragment();
+      c.textContent.split(/(\s+)/).forEach(t => {
+        if (!t) return;
+        if (/^\s+$/.test(t)) return f.append(t);
+        const s = document.createElement('span'); s.className = 'w'; s.textContent = t; f.append(s);
+      });
+      c.replaceWith(f);
+    });
+    walk(m); words = $$('.w', m); requestAnimationFrame(measure);
+  };
+  addEventListener('scroll', tick, { passive: true });
+  addEventListener('resize', measure); addEventListener('load', measure);
+  if (window.ResizeObserver) new ResizeObserver(measure).observe(document.body);
+  addEventListener('langchange', split);
+  split();
+}
+
+/* ---------- nav: dark over the night, light over the work ---------- */
+{
+  const nav = $('#nav'), path = $('#path');
+  const links = $$('.nav__links a'), secs = links.map(a => $(a.getAttribute('href')));
+  // v20: the sections' places are measured when the page changes size; a scroll only compares numbers
+  let box = [], pBox = [0, 0], lastOn = -2, lastL = null, lastS = null;
+  const rect = s => { if (!s) return [0, 0]; const r = s.getBoundingClientRect(); return [r.top + scrollY, r.bottom + scrollY]; };
+  const measure = () => { pBox = rect(path); box = secs.map(rect); lastOn = -2; lastL = lastS = null; tick(); };
+  const tick = () => {
+    const y = scrollY + 40, onLight = pBox[0] <= y && pBox[1] > y, solid = scrollY > 40;
+    if (onLight !== lastL) { lastL = onLight; nav.classList.toggle('is-light', onLight); }
+    if (solid !== lastS) { lastS = solid; nav.classList.toggle('is-solid', solid); }
+    const yy = scrollY + innerHeight * 0.4; let on = -1; box.forEach((b, i) => { if (b[0] <= yy && b[1] > yy) on = i; });
+    if (on !== lastOn) { lastOn = on; links.forEach((a, i) => a.toggleAttribute('aria-current', i === on)); }
+  };
+  addEventListener('scroll', tick, { passive: true }); addEventListener('resize', measure); addEventListener('load', measure);
+  if (window.ResizeObserver) new ResizeObserver(measure).observe(document.body);
+  tick(); requestAnimationFrame(measure);
+}
+
+/* ---------- LED headings switch on once, the first time they enter the screen ---------- */
+if (!RM && 'IntersectionObserver' in window) {
+  const leds = $$('.led');
+  leds.forEach(el => el.classList.add('is-off'));
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    io.unobserve(e.target);
+    requestAnimationFrame(() => requestAnimationFrame(() => e.target.classList.remove('is-off')));
+  }), { threshold: 0.35 });
+  leds.forEach(el => io.observe(el));
+}
+
+/* ---------- EcoTwin engine (assumptions from the hackathon case) ---------- */
+{
+  const kwh = $('#ecoKwh'), tar = $('#ecoTar');
+  if (kwh && tar) {
+    const AREA = 10000, UNIT = 45, SAVE = 0.35, CO2 = 0.4, YEARS = 5;
+    const f = n => Math.round(n).toLocaleString('en-US');
+    const run = () => {
+      const base = +kwh.value, price = +tar.value;
+      for (const el of [kwh, tar]) el.style.setProperty('--v', ((el.value - el.min) / (el.max - el.min) * 100) + '%');
+      const saved = base * SAVE, annual = saved * price, cost = AREA * UNIT, life = annual * YEARS;
+      const roi = (life - cost) / cost * 100, pay = cost / annual * 12;
+      $('#ecoKwhO').textContent = f(base) + ' kWh';
+      $('#ecoTarO').textContent = price.toFixed(2) + ' SAR';
+      $('#ecoSave').textContent = f(annual) + ' SAR';
+      $('#ecoCo2').textContent = (saved * CO2 / 1000).toFixed(0) + ' t';
+      $('#ecoRoi').textContent = (roi > 0 ? '+' : '') + roi.toFixed(0) + '%';
+      $('#ecoPay').textContent = f(pay) + ' mo';
+      const v = $('#ecoVerdict'), good = roi >= 0;
+      v.className = 'eco__verdict ' + (good ? 'good' : 'bad');
+      v.textContent = good ? 'تسدد تكلفتها خلال ٥ سنوات. القرار: نفّذ.' : 'ما تسدد تكلفتها خلال ٥ سنوات. القرار: لا تدفع.';
+    };
+    kwh.addEventListener('input', run); tar.addEventListener('input', run); run();
+  }
+}
+
+/* ---------- v20: a frame-rate meter, to test on a real phone: ?fps in the address, or touch the screen with three fingers ---------- */
+{
+  let d = null;
+  const show = () => {
+    if (d) { d.remove(); d = null; return; }
+    d = document.createElement('div');
+    d.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:2147483647;font:600 12px/1.35 ui-monospace,monospace;color:#7CFC9A;background:rgba(0,0,0,.75);padding:6px 9px;border-radius:6px;pointer-events:none;white-space:pre;direction:ltr';
+    document.body.append(d);
+    const me = d; let n = 0, t0 = performance.now(), l = t0, worst = 0, jank = 0, all = 0, sum = 0;
+    const f = t => { if (d !== me) return; const dt = t - l; l = t; n++; all++; sum += dt; if (dt > worst) worst = dt; if (dt > 50) jank++;
+      if (t - t0 >= 1000) { d.textContent = `${Math.round(n * 1000 / (t - t0))} fps   worst ${worst.toFixed(0)} ms\njank>50ms ${jank}   avg ${(sum / all).toFixed(1)} ms${window.__glPR ? '\nres x' + window.__glPR() : ''}`; n = 0; t0 = t; worst = 0; }
+      requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+  };
+  if (/[?&#]fps(=|&|$)/.test(location.search + location.hash)) show();
+  addEventListener('touchstart', e => { if (e.touches.length === 3) show(); }, { passive: true });
+}

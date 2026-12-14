@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>رقيب 4.0 · مراقبة المعدات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0f14;--p:#121821;--p2:#18202b;--ln:#243040;--ink:#e6edf3;--mut:#8b98a8;--ok:#3fb950;--warn:#d29922;--bad:#f85149;--ac:#58a6ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "IBM Plex Sans Arabic",system-ui,sans-serif}
+.m{font-family:"JetBrains Mono",ui-monospace,monospace;direction:ltr;unicode-bidi:isolate}
+button,input{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--ln);background:var(--p)}
+header h1{font-size:18px;margin:0;font-weight:700}header h1 span{color:var(--ac)}
+.conn{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut);margin-inline-start:auto}
+.led{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok)}.led.off{background:var(--mut);box-shadow:none}
+.wrap{padding:18px 22px;display:grid;grid-template-columns:repeat(12,1fr);gap:14px}
+.pn{background:var(--p);border:1px solid var(--ln);border-radius:10px;padding:14px 16px}
+.pn h2{font-size:14px;margin:0 0 10px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pn h2 small{font-weight:400;color:var(--mut);font-size:11.5px}
+.c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
+.kpi small{color:var(--mut);font-size:12px}.kpi b{display:block;font-size:26px;font-weight:600;margin-top:2px}.kpi b i{font-style:normal;font-size:13px;color:var(--mut);margin-inline-start:4px}
+.kpi .st{font-size:11.5px}.st.ok{color:var(--ok)}.st.warn{color:var(--warn)}.st.bad{color:var(--bad)}
+.kpi.alarm{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad) inset}
+svg.ch{width:100%;height:150px;display:block;direction:ltr}svg.ch text{fill:var(--mut);font:10px "JetBrains Mono",monospace}
+.btn{background:var(--p2);border:1px solid var(--ln);border-radius:8px;padding:7px 12px;cursor:pointer;font-size:13px}.btn:hover{border-color:var(--ac)}
+.btn--bad{border-color:#5a2a2a;color:#ffb3ad}.btn--ac{background:#1f6feb;border-color:#1f6feb;color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{text-align:start;padding:7px 6px;border-bottom:1px solid var(--ln)}th{color:var(--mut);font-weight:500}
+.tag{display:inline-block;padding:1px 7px;border-radius:20px;font-size:11px;font-weight:600}.tag.bad{background:#3d1214;color:#ffb3ad}.tag.warn{background:#3a2a07;color:#f2cc60}.tag.ok{background:#0f2e18;color:#7ee2a0}
+.log{height:170px;overflow:auto;background:#070a0e;border:1px solid var(--ln);border-radius:8px;padding:8px 10px;font-size:11.5px;line-height:1.7;color:#a5b4c3}
+.log .t{color:#6e7f91}.log .k{color:#79c0ff}.log .bad{color:#ff7b72}
+.rule{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--ln);gap:10px}.rule:last-child{border:0}
+.rule input[type=number]{width:74px;background:var(--p2);border:1px solid var(--ln);border-radius:6px;padding:4px 6px}
+.loss{display:grid;grid-template-columns:1fr 1fr;gap:10px}.loss label{font-size:12px;color:var(--mut)}.loss input{width:100%;background:var(--p2);border:1px solid var(--ln);border-radius:6px;padding:7px 8px;margin-top:4px}
+.big{font-size:28px;font-weight:700;color:#ffb3ad}
+.rep{background:var(--p2);border:1px solid var(--ln);border-radius:8px;padding:12px;font-size:13px;min-height:150px;white-space:pre-wrap;line-height:1.8}
+.note{font-size:11.5px;color:var(--mut)}
+.toast{position:fixed;bottom:16px;left:16px;background:#1f6feb;color:#fff;padding:9px 13px;border-radius:8px;opacity:0;transition:.2s;pointer-events:none}.toast.on{opacity:1}
+@media(max-width:1000px){.c3,.c4,.c5,.c6,.c7,.c8{grid-column:span 12}}
+</style>
+</head>
+<body>
+<header>
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#58a6ff" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>
+  <h1>رقيب <span>4.0</span></h1>
+  <span class="note">مراقبة المعدات الصناعية · جدة</span>
+  <div class="conn"><span class="led" id="led"></span><span class="m">mqtt://broker.emqx.io</span><span>·</span><span class="m">raqeeb/jeddah/mtr-001/telemetry</span></div>
+</header>
+<div class="wrap">
+  <div class="pn kpi c3" id="kT"><small>الحرارة</small><b><span id="vT">-</span><i>°C</i></b><span class="st ok" id="sT">طبيعي</span></div>
+  <div class="pn kpi c3" id="kV"><small>الاهتزاز (RMS)</small><b><span id="vV">-</span><i>mm/s</i></b><span class="st ok" id="sV">طبيعي</span></div>
+  <div class="pn kpi c3"><small>القدرة</small><b><span id="vP">-</span><i>kW</i></b><span class="st ok">آخر قراءة <span class="m" id="ts">-</span></span></div>
+  <div class="pn kpi c3"><small>زمن التشغيل</small><b><span id="vR">-</span><i>دقيقة</i></b><span class="st" id="sR" style="color:var(--mut)">mtr-001 · ESP32-S3</span></div>
+
+  <div class="pn c6"><h2>الحرارة <small>حد التنبيه <span class="m" id="lT">90</span>°C · آخر 60 قراءة</small></h2><svg class="ch" id="chT" viewBox="0 0 600 150" preserveAspectRatio="none"></svg></div>
+  <div class="pn c6"><h2>الاهتزاز <small>حد التنبيه <span class="m" id="lV">20</span> · خط إحصائي من آخر 20 قراءة</small></h2><svg class="ch" id="chV" viewBox="0 0 600 150" preserveAspectRatio="none"></svg></div>
+
+  <div class="pn c4">
+    <h2>قواعد الكشف</h2>
+    <div class="rule"><span>الحرارة أعلى من</span><span><input type="number" id="rT" value="90"> °C</span></div>
+    <div class="rule"><span>الاهتزاز أعلى من</span><span><input type="number" id="rV" value="20"></span></div>
+    <div class="rule"><span>انحراف إحصائي (z) أعلى من</span><span><input type="number" id="rZ" value="3" step="0.5"></span></div>
+    <div class="rule"><span>نافذة الإحصاء</span><span class="m">20 readings</span></div>
+    <div class="row" style="margin-top:10px"><button class="btn btn--bad" id="spike">حقن ارتفاع (محاكي Wokwi)</button><button class="btn" id="pause">إيقاف البث</button></div>
+  </div>
+  <div class="pn c4">
+    <h2>تقدير الخسارة <small>تقدير مبني على افتراضات</small></h2>
+    <div class="loss"><label>تكلفة توقف الخط بالساعة (ريال)<input type="number" id="cph" value="5000" step="500"></label><label>مدة التوقف المتوقعة (دقيقة)<input type="number" id="dmin" value="90" step="5"></label></div>
+    <p class="note" style="margin:12px 0 2px">الخسارة المقدرة لو توقف الخط</p>
+    <div class="big m" id="loss">7,500 SAR</div>
+    <p class="note m" id="lossF">5,000 × 90 / 60 = 7,500</p>
+  </div>
+  <div class="pn c4">
+    <h2>التنبيهات <small id="aN">0</small></h2>
+    <div style="max-height:190px;overflow:auto"><table><thead><tr><th>الوقت</th><th>النوع</th><th>القيمة</th></tr></thead><tbody id="alerts"><tr><td colspan="3" class="note">لا توجد تنبيهات بعد</td></tr></tbody></table></div>
+  </div>
+
+  <div class="pn c7">
+    <h2>تقرير الذكاء الاصطناعي <small>مسار احتياطي</small></h2>
+    <div class="row" style="margin-bottom:10px"><button class="btn btn--ac" id="gen">أنشئ تقرير عن آخر تنبيه</button><span class="note">النموذج اللغوي ما كان يرجع JSON صالح دايمًا، فالتقرير يُبنى بقالب ثابت إذا فشل التحليل.</span></div>
+    <div class="rep" id="rep">ما فيه تقرير بعد. اصنع ارتفاع، ثم أنشئ التقرير.</div>
+  </div>
+  <div class="pn c5">
+    <h2>رسائل MQTT الخام <small class="m" id="mN">0 msgs</small></h2>
+    <div class="log m" id="log"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(()=>{
+const $=s=>document.querySelector(s);
+const N=60,H={T:[],V:[]},alerts=[];let msgs=0,run=true,spike=0,runtime=412,last=null;
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2400)};
+const g=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+function reading(){ // mimics the Wokwi ESP32-S3 sketch: steady values, periodic spikes
+  const s=spike>0; if(spike>0)spike--;
+  runtime+=2/60;
+  return {deviceId:'mtr-001',temperature_c:+(s?92+Math.random()*6:71+g()*1.6).toFixed(1),vibration_rms:+(s?21+Math.random()*5:7.4+g()*.9).toFixed(2),power_kw:+(s?18.9+Math.random()*2:15.2+g()*.4).toFixed(2),runtime_min:Math.round(runtime),ts:new Date().toISOString()};
+}
+const stats=a=>{const w=a.slice(-20),m=w.reduce((s,x)=>s+x,0)/w.length,sd=Math.sqrt(w.reduce((s,x)=>s+(x-m)**2,0)/w.length)||1;return{m,sd}};
+function chart(id,a,thr,max,col){
+  const W=600,Hh=150,x=i=>i*(W/(N-1)),y=v=>Hh-8-(Hh-16)*v/max;let s='';
+  [0.25,.5,.75].forEach(f=>s+=`<line x1="0" x2="${W}" y1="${y(max*f)}" y2="${y(max*f)}" stroke="#1c2633"/><text x="4" y="${y(max*f)-3}">${Math.round(max*f)}</text>`);
+  s+=`<line x1="0" x2="${W}" y1="${y(thr)}" y2="${y(thr)}" stroke="#f85149" stroke-dasharray="5 4"/><text x="${W-4}" y="${y(thr)-4}" text-anchor="end" style="fill:#f85149">${thr}</text>`;
+  if(a.length>1){const off=N-a.length,d=a.map((v,i)=>(i?'L':'M')+x(i+off)+' '+y(v)).join('');s+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="1.8"/>`;
+    a.forEach((v,i)=>{if(v>thr)s+=`<circle cx="${x(i+off)}" cy="${y(v)}" r="3" fill="#f85149"/>`})}
+  $(id).innerHTML=s;
+}
+function alert(type,val,r){alerts.unshift({t:new Date().toLocaleTimeString('en-GB'),type,val,r});last=alerts[0];
+  $('#alerts').innerHTML=alerts.slice(0,30).map(a=>`<tr><td class="m">${a.t}</td><td><span class="tag ${a.type.includes('إحصائي')?'warn':'bad'}">${a.type}</span></td><td class="m">${a.val}</td></tr>`).join('');$('#aN').textContent=alerts.length}
+function tick(){
+  if(!run)return;const r=reading();msgs++;
+  H.T.push(r.temperature_c);H.V.push(r.vibration_rms);if(H.T.length>N){H.T.shift();H.V.shift()}
+  const tT=+$('#rT').value,tV=+$('#rV').value,tZ=+$('#rZ').value;
+  $('#vT').textContent=r.temperature_c;$('#vV').textContent=r.vibration_rms;$('#vP').textContent=r.power_kw;$('#vR').textContent=r.runtime_min;$('#ts').textContent=r.ts.slice(11,19);
+  const sv=stats(H.V.slice(0,-1).length>5?H.V.slice(0,-1):H.V),z=(r.vibration_rms-sv.m)/sv.sd;
+  const badT=r.temperature_c>tT,badV=r.vibration_rms>tV,badZ=!badV&&H.V.length>20&&z>tZ;
+  $('#kT').classList.toggle('alarm',badT);$('#kV').classList.toggle('alarm',badV||badZ);
+  $('#sT').className='st '+(badT?'bad':'ok');$('#sT').textContent=badT?'تجاوز الحد':'طبيعي';
+  $('#sV').className='st '+(badV?'bad':badZ?'warn':'ok');$('#sV').textContent=badV?'تجاوز الحد':badZ?`شذوذ إحصائي z=${z.toFixed(1)}`:'طبيعي';
+  if(badT)alert('حرارة > '+tT,r.temperature_c+'°C',r);if(badV)alert('اهتزاز > '+tV,r.vibration_rms,r);if(badZ)alert('شذوذ إحصائي',`z=${z.toFixed(1)}`,r);
+  chart('#chT',H.T,tT,120,'#58a6ff');chart('#chV',H.V,tV,30,'#3fb950');
+  const L=$('#log'),bad=badT||badV;L.insertAdjacentHTML('afterbegin',`<div${bad?' class="bad"':''}><span class="t">${r.ts.slice(11,19)}</span> <span class="k">raqeeb/jeddah/mtr-001/telemetry</span> ${JSON.stringify(r)}</div>`);
+  while(L.children.length>80)L.lastChild.remove();$('#mN').textContent=msgs+' msgs';
+  if(msgs%23===0)spike=3; // periodic spike like the Wokwi sketch
+}
+function loss(){const c=+$('#cph').value||0,d=+$('#dmin').value||0,v=c*d/60;$('#loss').textContent=Math.round(v).toLocaleString('en-US')+' SAR';$('#lossF').textContent=`${c.toLocaleString('en-US')} × ${d} / 60 = ${Math.round(v).toLocaleString('en-US')}`}
+$('#cph').oninput=$('#dmin').oninput=loss;
+$('#spike').onclick=()=>{spike=4;toast('تم حقن ارتفاع في القراءات القادمة')};
+$('#pause').onclick=()=>{run=!run;$('#pause').textContent=run?'إيقاف البث':'استئناف البث';$('#led').classList.toggle('off',!run)};
+['#rT','#rV'].forEach(i=>$(i).oninput=()=>{$('#lT').textContent=$('#rT').value;$('#lV').textContent=$('#rV').value});
+$('#gen').onclick=()=>{
+  if(!last){$('#rep').textContent='ما فيه تنبيه بعد. اضغط "حقن ارتفاع" وانتظر قراءتين.';return}
+  const r=last.r,c=+$('#cph').value,d=+$('#dmin').value;$('#rep').textContent='جاري التحليل…';
+  setTimeout(()=>{const t=r.temperature_c>+$('#rT').value,v=r.vibration_rms>+$('#rV').value;
+    $('#rep').textContent=`تقرير حادثة · mtr-001 · ${last.t}
+[المسار: قالب احتياطي، لأن رد النموذج ما اجتاز التحقق من JSON]
+
+الملاحظة: ${t?`الحرارة ${r.temperature_c}°C فوق الحد`:''}${t&&v?' و':''}${v?`الاهتزاز ${r.vibration_rms} فوق الحد`:''}${!t&&!v?'انحراف إحصائي في الاهتزاز عن آخر 20 قراءة':''}، والقدرة ${r.power_kw} kW.
+السبب المحتمل: ${v?'عدم اتزان أو تآكل في المحامل':t?'ضعف تبريد أو حمل زائد':'بداية تغير في نمط التشغيل'}.
+التوصيات:
+  ١. فحص ${v?'المحامل وتثبيت قاعدة المحرك':'مسار التبريد والمراوح'} قبل نهاية الوردية.
+  ٢. خفض الحمل مؤقتًا ومراقبة ١٠ دقائق.
+  ٣. إذا تكرر التنبيه، جدولة صيانة بدل التوقف المفاجئ.
+الأثر المالي التقديري: ${Math.round(c*d/60).toLocaleString('en-US')} ريال لو توقف الخط ${d} دقيقة (افتراض).`},700)};
+loss();for(let i=0;i<40;i++)tick();setInterval(tick,2000);
+})();
+</script>
+</body>
+</html>
