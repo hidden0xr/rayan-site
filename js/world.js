@@ -755,6 +755,8 @@ drawTrack();
 addEventListener('langchange', () => { drawTrack(); layout(); });
 
 layout(); addEventListener('resize', layout);
+// the display face is wider than the fallback: frame the type again once it has loaded
+Promise.all([document.fonts.load('600 100px Alexandria', 'ريان فلفلان 1447'), document.fonts.ready]).then(() => { layout(); measure(); }).catch(() => {});
 css.render(cssScene, cam); // every object is still visible here, so all are put in the DOM once, in creation order (their stacking order)
 html.classList.add('has-world');
 requestAnimationFrame(frame);
