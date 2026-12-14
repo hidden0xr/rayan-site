@@ -26,6 +26,7 @@ module.exports = async (req, res) => {
       fail.delete(ip);
       return send(res, 200, { token: sign(Date.now() + 30 * 864e5) });
     }
+    if (a === 'health') { const v = await versions(); return send(res, 200, { ok: true, versions: v.length, configured: !!process.env.ADMIN_PASSWORD && !!process.env.SESSION_SECRET }); }
     if (!auth(req)) return send(res, 401, { error: 'سجّل دخول' });
 
     if (a === 'state') {
