@@ -1,156 +1,173 @@
-/* Page behaviour: smooth scroll, the three story beats, nav state, EcoTwin engine. */
+/* v24 · the ledger. Plain DOM, no libraries. Everything here is optional: with JS off, every claim still opens
+   (native <details>), every link works, and the page reads in Arabic. */
+(() => {
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const html = document.documentElement;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const G = typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined';
-
-let lenis = null;
-if (!RM && typeof Lenis !== 'undefined') {
-  lenis = window.__lenis = new Lenis({ lerp: 0.11, smoothWheel: true });
-  if (G) { lenis.on('scroll', ScrollTrigger.update); gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0); }
-  else { const raf = t => { lenis.raf(t); requestAnimationFrame(raf); }; requestAnimationFrame(raf); }
-}
-$$('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
-  if (a.hasAttribute('data-study') || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  const id = a.getAttribute('href'); if (id.length < 2) return;
-  const el = $(id); if (!el) return;
-  e.preventDefault();
-  lenis ? lenis.scrollTo(el, { offset: 0, duration: 1.4 }) : el.scrollIntoView({ behavior: RM ? 'auto' : 'smooth' });
-}));
+const isEn = () => html.lang === 'en';
+const T = (ar, en) => isEn() ? en : ar;
+const fmt = n => Math.round(n).toLocaleString('en-US');
 
 /* ---------- language: Arabic first; English from the EN button, ?lang=en, or the last choice ---------- */
-{
-  const html = document.documentElement, btn = $('#langBtn'), desc = $('meta[name=description]');
-  const els = $$('[data-en]'), labs = $$('[data-en-label]');
-  els.forEach(el => { el.dataset.ar = el.innerHTML; });
-  labs.forEach(el => { el.dataset.arLabel = el.getAttribute('aria-label'); });
-  const META = {
-    ar: [document.title, desc.content],
-    en: [($('meta[name="x-title-en"]') || {}).content || 'Rayan Filfilan: systems from the Hajj field', ($('meta[name="x-description-en"]') || {}).content || desc.content]
-  };
-  let cur = 'ar';
-  const set = l => {
-    if (l === cur) return; cur = l;
-    const en = l === 'en';
-    html.lang = l; html.dir = en ? 'ltr' : 'rtl';
-    els.forEach(el => { el.innerHTML = en ? el.dataset.en : el.dataset.ar; });
-    document.querySelectorAll('[data-en-label]').forEach(el => { if (el.dataset.arLabel == null) el.dataset.arLabel = el.getAttribute('aria-label'); el.setAttribute('aria-label', en ? el.dataset.enLabel : el.dataset.arLabel); });
-    [document.title, desc.content] = META[l];
-    btn.textContent = en ? 'ع' : 'EN'; btn.lang = en ? 'ar' : 'en';
-    btn.setAttribute('aria-label', en ? 'اقرأ بالعربية' : 'Read in English');
+const els = $$('[data-en]'), labs = $$('[data-en-label]'), alts = $$('[data-en-alt]'), titles = $$('[data-en-title]');
+els.forEach(el => { el.dataset.ar = el.innerHTML; });
+labs.forEach(el => { el.dataset.arLabel = el.getAttribute('aria-label') || ''; });
+alts.forEach(el => { el.dataset.arAlt = el.alt; });
+titles.forEach(el => { el.dataset.arTitle = el.title; });
+const desc = $('meta[name=description]');
+const META = { ar: [document.title, desc.content], en: [$('meta[name="x-title-en"]').content, $('meta[name="x-description-en"]').content] };
+const langBtn = $('#langBtn');
+const setLang = (l, save) => {
+  const en = l === 'en';
+  html.lang = l; html.dir = en ? 'ltr' : 'rtl';
+  els.forEach(el => { el.innerHTML = en ? el.dataset.en : el.dataset.ar; });
+  labs.forEach(el => el.setAttribute('aria-label', en ? el.dataset.enLabel : el.dataset.arLabel));
+  alts.forEach(el => { el.alt = en ? el.dataset.enAlt : el.dataset.arAlt; });
+  titles.forEach(el => { el.title = en ? el.dataset.enTitle : el.dataset.arTitle; });
+  [document.title, desc.content] = META[l];
+  langBtn.textContent = en ? 'ع' : 'EN'; langBtn.lang = en ? 'ar' : 'en';
+  langBtn.setAttribute('aria-label', en ? 'اقرأ بالعربية' : 'Read in English');
+  if (save) {
     try { localStorage.setItem('lang', l); } catch (e) {}
-    const u = new URL(location.href); u.searchParams.set('lang', l); try { history.replaceState(null, '', u); } catch (e) {}
-    dispatchEvent(new CustomEvent('langchange', { detail: l }));
-  };
-  btn.addEventListener('click', () => set(cur === 'ar' ? 'en' : 'ar'));
-  let want = new URLSearchParams(location.search).get('lang');
-  if (!want) { try { want = localStorage.getItem('lang'); } catch (e) {} }
-  if (want === 'en') set('en');
-}
-
-/* ---------- manifesto: the words light up as you read down the page ---------- */
-{
-  const m = $('#manifest');
-  let words = [], mTop = 0, mH = 1, lastK = -1;
-  // v20: measured when the page changes size, not on every scroll event
-  const measure = () => { const r = m.getBoundingClientRect(); mTop = r.top + scrollY; mH = r.height; lastK = -1; tick(); };
-  const tick = () => {
-    const top = mTop - scrollY, vh = innerHeight;
-    const p = RM ? 1 : Math.min(1, Math.max(0, (vh * 0.88 - top) / (mH + vh * 0.45)));
-    const k = Math.round(p * words.length); if (k === lastK) return; lastK = k;
-    words.forEach((w, i) => w.classList.toggle('is-lit', i < k));
-  };
-  const split = () => {                                   // wrap each word in a span, keeping <em> around its words
-    const walk = n => [...n.childNodes].forEach(c => {
-      if (c.nodeType !== 3) return walk(c);
-      const f = document.createDocumentFragment();
-      c.textContent.split(/(\s+)/).forEach(t => {
-        if (!t) return;
-        if (/^\s+$/.test(t)) return f.append(t);
-        const s = document.createElement('span'); s.className = 'w'; s.textContent = t; f.append(s);
-      });
-      c.replaceWith(f);
-    });
-    walk(m); words = $$('.w', m); requestAnimationFrame(measure);
-  };
-  addEventListener('scroll', tick, { passive: true });
-  addEventListener('resize', measure); addEventListener('load', measure);
-  if (window.ResizeObserver) new ResizeObserver(measure).observe(document.body);
-  addEventListener('langchange', split);
-  split();
-}
-
-/* ---------- nav: dark over the night, light over the work ---------- */
-{
-  const nav = $('#nav'), path = $('#path');
-  const links = $$('.nav__links a'), secs = links.map(a => $(a.getAttribute('href')));
-  // v20: the sections' places are measured when the page changes size; a scroll only compares numbers
-  let box = [], pBox = [0, 0], lastOn = -2, lastL = null, lastS = null;
-  const rect = s => { if (!s) return [0, 0]; const r = s.getBoundingClientRect(); return [r.top + scrollY, r.bottom + scrollY]; };
-  const measure = () => { pBox = rect(path); box = secs.map(rect); lastOn = -2; lastL = lastS = null; tick(); };
-  const tick = () => {
-    const y = scrollY + 40, onLight = pBox[0] <= y && pBox[1] > y, solid = scrollY > 40;
-    if (onLight !== lastL) { lastL = onLight; nav.classList.toggle('is-light', onLight); }
-    if (solid !== lastS) { lastS = solid; nav.classList.toggle('is-solid', solid); }
-    const yy = scrollY + innerHeight * 0.4; let on = -1; box.forEach((b, i) => { if (b[0] <= yy && b[1] > yy) on = i; });
-    if (on !== lastOn) { lastOn = on; links.forEach((a, i) => a.toggleAttribute('aria-current', i === on)); }
-  };
-  addEventListener('scroll', tick, { passive: true }); addEventListener('resize', measure); addEventListener('load', measure);
-  if (window.ResizeObserver) new ResizeObserver(measure).observe(document.body);
-  tick(); requestAnimationFrame(measure);
-}
-
-/* ---------- LED headings switch on once, the first time they enter the screen ---------- */
-if (!RM && 'IntersectionObserver' in window) {
-  const leds = $$('.led');
-  leds.forEach(el => el.classList.add('is-off'));
-  const io = new IntersectionObserver(es => es.forEach(e => {
-    if (!e.isIntersecting) return;
-    io.unobserve(e.target);
-    requestAnimationFrame(() => requestAnimationFrame(() => e.target.classList.remove('is-off')));
-  }), { threshold: 0.35 });
-  leds.forEach(el => io.observe(el));
-}
-
-/* ---------- EcoTwin engine (assumptions from the hackathon case) ---------- */
-{
-  const kwh = $('#ecoKwh'), tar = $('#ecoTar');
-  if (kwh && tar) {
-    const AREA = 10000, UNIT = 45, SAVE = 0.35, CO2 = 0.4, YEARS = 5;
-    const f = n => Math.round(n).toLocaleString('en-US');
-    const run = () => {
-      const base = +kwh.value, price = +tar.value;
-      for (const el of [kwh, tar]) el.style.setProperty('--v', ((el.value - el.min) / (el.max - el.min) * 100) + '%');
-      const saved = base * SAVE, annual = saved * price, cost = AREA * UNIT, life = annual * YEARS;
-      const roi = (life - cost) / cost * 100, pay = cost / annual * 12;
-      $('#ecoKwhO').textContent = f(base) + ' kWh';
-      $('#ecoTarO').textContent = price.toFixed(2) + ' SAR';
-      $('#ecoSave').textContent = f(annual) + ' SAR';
-      $('#ecoCo2').textContent = (saved * CO2 / 1000).toFixed(0) + ' t';
-      $('#ecoRoi').textContent = (roi > 0 ? '+' : '') + roi.toFixed(0) + '%';
-      $('#ecoPay').textContent = f(pay) + ' mo';
-      const v = $('#ecoVerdict'), good = roi >= 0;
-      v.className = 'eco__verdict ' + (good ? 'good' : 'bad');
-      v.textContent = good ? 'تسدد تكلفتها خلال 5 سنوات. القرار: نفّذ.' : 'ما تسدد تكلفتها خلال 5 سنوات. القرار: لا تدفع.';
-    };
-    kwh.addEventListener('input', run); tar.addEventListener('input', run); run();
+    const u = new URL(location.href); en ? u.searchParams.set('lang', 'en') : u.searchParams.delete('lang');
+    try { history.replaceState(null, '', u); } catch (e) {}
   }
+  dispatchEvent(new Event('langchange'));
+};
+langBtn.addEventListener('click', () => setLang(isEn() ? 'ar' : 'en', true));
+if (html.classList.contains('pre-en')) setLang('en');
+html.classList.remove('pre-en');
+
+/* ---------- bar: a rule under it once the page moves ---------- */
+const bar = $('.bar');
+const onScroll = () => bar.classList.toggle('is-down', scrollY > 8);
+addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+/* ---------- claims: verified when opened; the count in the bar; deep links #c1…#c6 ---------- */
+const claims = $$('details[data-claim]'), seenOut = $('#seen'), count = $('.bar__count');
+const seen = new Set();
+const here = id => location.pathname + location.search + '#' + id;
+claims.forEach(d => d.addEventListener('toggle', () => {
+  if (!d.open) return;
+  if (!seen.has(d.id)) {
+    seen.add(d.id); d.classList.add('seen', 'just'); setTimeout(() => d.classList.remove('just'), 600);
+    seenOut.textContent = seen.size; count.classList.remove('bump'); void count.offsetWidth; count.classList.add('bump');
+  }
+  if (location.hash !== '#' + d.id) try { history.replaceState(null, '', here(d.id)); } catch (e) {}
+}));
+const go = (d, smooth) => { d.open = true; requestAnimationFrame(() => d.scrollIntoView({ behavior: smooth && !RM ? 'smooth' : 'auto', block: 'start' })); };
+const openHash = () => { const d = location.hash && document.getElementById(location.hash.slice(1)); if (d && d.matches('details[data-claim]')) go(d, false); };
+addEventListener('hashchange', openHash); openHash();
+document.addEventListener('click', e => { // in-page links to a claim open it
+  const a = e.target.closest('a[href^="#c"]'); if (!a) return;
+  const d = document.getElementById(a.getAttribute('href').slice(1));
+  if (d && d.matches('details')) { e.preventDefault(); try { history.pushState(null, '', here(d.id)); } catch (x) {} go(d, true); }
+});
+
+/* ---------- 01 · the decision: the visitor calls it first, then the engine answers ---------- */
+{
+  const box = $('#decide'), out = $('.decide__out', box), you = $('.decide__you', box), verdict = $('#dVerdict');
+  const r = { tar: $('#rTar'), sav: $('#rSav'), cost: $('#rCost') };
+  const AREA = 10000, BASE = 1000000, YEARS = 5;
+  let pick = null;
+  const run = hit => {
+    const tar = +r.tar.value, sav = +r.sav.value / 100, cpm = +r.cost.value;
+    const saved = BASE * sav, year = saved * tar, cost = AREA * cpm, roi = (year * YEARS - cost) / cost * 100, pay = cost / year * 12;
+    $('#dSaved').textContent = fmt(saved) + ' kWh';
+    $('#dYear').textContent = fmt(year) + ' SAR';
+    $('#dCost').textContent = fmt(cost) + ' SAR';
+    $('#dRoi').textContent = (roi > 0 ? '+' : '') + roi.toFixed(0) + '%';
+    $('#dPay').textContent = fmt(pay) + T(' شهر', ' mo');
+    $('#oTar').textContent = tar.toFixed(2) + ' SAR'; $('#oSav').textContent = Math.round(sav * 100) + '%'; $('#oCost').textContent = cpm + ' SAR';
+    const ok = roi >= 0, was = verdict.className.replace(' hit', '');
+    verdict.className = 'stamp ' + (ok ? 'yes' : 'no');
+    verdict.textContent = ok ? T('الجواب: نعم. تسدّد خلال 5 سنين.', 'Answer: yes. It pays back within 5 years.')
+                             : T('الجواب: لا. ما تسدّد خلال 5 سنين.', 'Answer: no. It does not pay back within 5 years.');
+    if (hit || was !== verdict.className) { void verdict.offsetWidth; verdict.classList.add('hit'); }
+    if (pick) {
+      const agree = (pick === 'yes') === ok;
+      you.textContent = (pick === 'yes' ? T('قرارك: رقِّ.', 'Your call: upgrade.') : T('قرارك: لا ترقِّ.', "Your call: don't."))
+        + ' ' + (agree ? T('والأرقام معك.', 'The numbers agree.') : T('والأرقام تقول غير كذا:', 'The numbers say otherwise:'));
+    }
+  };
+  $$('[data-pick]', box).forEach(b => b.addEventListener('click', () => { pick = b.dataset.pick; box.classList.add('done'); out.hidden = false; run(true); r.tar.focus({ preventScroll: true }); }));
+  Object.values(r).forEach(i => i.addEventListener('input', () => run(false)));
+  addEventListener('langchange', () => { if (pick) run(false); });
 }
 
-/* ---------- v20: a frame-rate meter, to test on a real phone: ?fps in the address, or touch the screen with three fingers ---------- */
+/* ---------- 03 · the check: the same three rules the report path applies ---------- */
 {
-  let d = null;
-  const show = () => {
-    if (d) { d.remove(); d = null; return; }
-    d = document.createElement('div');
-    d.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:2147483647;font:600 12px/1.35 ui-monospace,monospace;color:#7CFC9A;background:rgba(0,0,0,.75);padding:6px 9px;border-radius:6px;pointer-events:none;white-space:pre;direction:ltr';
-    document.body.append(d);
-    const me = d; let n = 0, t0 = performance.now(), l = t0, worst = 0, jank = 0, all = 0, sum = 0;
-    const f = t => { if (d !== me) return; const dt = t - l; l = t; n++; all++; sum += dt; if (dt > worst) worst = dt; if (dt > 50) jank++;
-      if (t - t0 >= 1000) { d.textContent = `${Math.round(n * 1000 / (t - t0))} fps   worst ${worst.toFixed(0)} ms\njank>50ms ${jank}   avg ${(sum / all).toFixed(1)} ms${window.__glPR ? '\nres x' + window.__glPR() : ''}`; n = 0; t0 = t; worst = 0; }
-      requestAnimationFrame(f); };
-    requestAnimationFrame(f);
+  const btn = $('#vetRun'), items = $$('.vet__list li');
+  const REASON = {
+    think: [['رفض: فيه نص ', '<think>', ' قبل الـ JSON'], ['rejected: ', '<think>', ' text before the JSON']],
+    json: [['رفض: الـ JSON ناقص وما ينقرأ'], ['rejected: the JSON does not parse']],
+    key: [['رفض: المفتاح ', '"recommendation"', ' بدل ', '"recommendations"'], ['rejected: ', '"recommendation"', ' instead of ', '"recommendations"']],
+    '': [['مقبول: التقرير يطلع'], ['accepted: the report goes out']]
   };
-  if (/[?&#]fps(=|&|$)/.test(location.search + location.hash)) show();
-  addEventListener('touchstart', e => { if (e.touches.length === 3) show(); }, { passive: true });
+  const paint = (em, parts) => { em.textContent = ''; parts.forEach((t, i) => { if (i % 2) { const b = document.createElement('bdi'); b.dir = 'ltr'; b.textContent = t; em.append(b); } else em.append(t); }); };
+  const SUM = ['ثلاثة من أربعة انرفضت. لكل رد مرفوض يُبنى التقرير من قالب ثابت بنفس الحقول، فما يطلع تقرير معطوب.', 'Three of four rejected. For each one, the report is built from a fixed template with the same fields, so no broken report goes out.'];
+  const label = () => items.forEach(li => { if (li.className) paint(li.querySelector('em'), REASON[li.dataset.bad][isEn() ? 1 : 0]); });
+  const outP = document.createElement('p'); outP.className = 'vet__out'; outP.setAttribute('aria-live', 'polite'); btn.after(outP);
+  let done = false;
+  btn.addEventListener('click', () => {
+    if (done) { items.forEach(li => { li.className = ''; }); done = false; btn.textContent = T('شغّل الفحص', 'Run the check'); outP.textContent = ''; return; }
+    btn.disabled = true;
+    items.forEach((li, i) => setTimeout(() => { li.className = li.dataset.bad ? 'bad' : 'good'; label(); }, RM ? 0 : 280 * i));
+    setTimeout(() => { done = true; btn.disabled = false; btn.textContent = T('أعد', 'Reset'); outP.textContent = SUM[isEn() ? 1 : 0]; }, RM ? 0 : 280 * items.length);
+  });
+  addEventListener('langchange', () => { label(); btn.textContent = done ? T('أعد', 'Reset') : T('شغّل الفحص', 'Run the check'); if (done) outP.textContent = SUM[isEn() ? 1 : 0]; });
 }
+
+/* ---------- demos: the real screens, loaded only when asked for ---------- */
+const P = {
+  hom: { ar: 'وِفادة', en: 'Wifada', live: 'https://housing-field-ops-demo.vercel.app', views: [
+    { k: 'field', ar: 'المفتش', en: 'Inspector', dev: 'phone', base: 'demos/hom/field/', s: [['employee', 'مساكني اليوم', 'My housings today'], ['inspections-new-hotelId-sample-jeem', 'كشف جديد وتوقيع', 'New inspection and signature'], ['inspections-sample-inspection-1', 'محضر سابق', 'Past record'], ['comms', 'التواصل', 'Comms']] },
+    { k: 'admin', ar: 'الإدارة', en: 'Admin', dev: 'desk', base: 'demos/hom/admin/', s: [['dashboard', 'لوحة التحكم', 'Dashboard'], ['screen', 'شاشة المركز', 'Center screen'], ['admin-hotels', 'الفنادق', 'Hotels'], ['admin-assignments', 'التوزيع اليومي', 'Daily roster'], ['route-planner', 'مسار اليوم', 'Route plan'], ['templates', 'النماذج', 'Templates'], ['inspections-sample-inspection-0', 'محضر كشف', 'Inspection record'], ['dashboard-daily-report', 'التقرير اليومي', 'Daily report'], ['transport-trips', 'الرحلات', 'Trips'], ['transport-live', 'التتبع المباشر', 'Live tracking'], ['transport-buses', 'الباصات', 'Buses'], ['transport-camps', 'المخيمات', 'Camps'], ['comms', 'اللاسلكي والدردشة', 'Radio and chat'], ['admin-users', 'المستخدمون', 'Users'], ['admin-settings', 'الإعدادات', 'Settings']] },
+    { k: 'guide', ar: 'مرشد الحافلة', en: 'Bus guide', dev: 'phone', base: 'demos/hom/guide/', s: [['transport-guide', 'رحلتي', 'My trips'], ['comms', 'التواصل', 'Comms']] }] },
+  pjp: { ar: 'مسار الضيف', en: 'Guest Journey', live: 'https://pilgrim-journey-portal-demo.vercel.app', views: [
+    { k: 'pilgrim', ar: 'الحاج', en: 'Pilgrim', dev: 'phone', base: 'demos/pjp/pilgrim/', s: [['portal', 'بوابتي', 'My portal'], ['portal-arrival', 'الاستقبال والخدمة', 'Arrival'], ['portal-documents', 'مستنداتي', 'Documents'], ['portal-timeline', 'سجل الرحلة', 'Timeline'], ['portal-report', 'طلب مساعدة', 'Help request'], ['portal-family', 'العائلة', 'Family'], ['portal-nusuk', 'نسك', 'Nusuk'], ['journey', 'الرحلة', 'Journey'], ['guide', 'دليل الحج', 'Hajj guide'], ['support', 'المساعدة', 'Support'], ['account', 'الحساب', 'Account']] },
+    { k: 'operator', ar: 'فريق التشغيل', en: 'Operations team', dev: 'desk', base: 'demos/pjp/operator/', s: [['operator-dashboard', 'قيادة الشركة', 'Company view'], ['operator-pilgrims', 'الحجاج', 'Pilgrims'], ['operator-complaints', 'البلاغات', 'Reports'], ['operator-live', 'مركز التواصل', 'Contact center'], ['operator-operations', 'القدوم والمغادرة', 'Arrivals and departures'], ['operator-field-operations', 'غرفة العمليات', 'Field ops room'], ['operator-analytics', 'التحليلات', 'Analytics']] }] },
+  cmp: { ar: 'تحليلات الشكاوى', en: 'Complaints Analytics', views: [{ k: 'app', ar: 'اللوحة', en: 'Dashboard', dev: 'desk', base: 'demos/complaints/', s: [['index', 'لوحة الشكاوى', 'Complaints dashboard']] }] },
+  raqeeb: { ar: 'رقيب 4.0', en: 'Raqeeb 4.0', views: [{ k: 'app', ar: 'لوحة المراقبة', en: 'Monitoring', dev: 'desk', base: 'demos/raqeeb/', s: [['index', 'البث المباشر والتنبيهات', 'Live feed and alerts']] }] },
+  eco: { ar: 'EcoTwin', en: 'EcoTwin', views: [{ k: 'app', ar: 'التطبيق', en: 'App', dev: 'desk', base: 'demos/ecotwin/', s: [['index#sim', 'المحاكاة ودراسة الجدوى', 'Simulation and investment case'], ['index#dash', 'خريطة الرياض', 'Riyadh map'], ['index#ana', 'التحليلات', 'Analytics'], ['index#rep', 'التقارير', 'Reports'], ['index#set', 'ثوابت المحرك', 'Engine constants']] }] }
+};
+const SIZE = { desk: [1440, 900], phone: [390, 844] };
+const dlg = $('#demo'), frame = $('#demoF'), dev = $('#demoDev'), sel = $('#demoS'), views = $('.demo__views'), live = $('#demoLive'), title = $('#demoT'), stage = $('.demo__stage');
+let cur = null, vi = 0, opener = null;
+const fit = () => {
+  if (!cur) return;
+  const v = cur.views[vi], [w, h] = SIZE[v.dev];
+  const k = Math.min(1, (stage.clientWidth - 28) / w, (stage.clientHeight - 28) / h);
+  dev.className = 'demo__dev ' + v.dev;
+  Object.assign(dev.style, { width: w + 'px', height: h + 'px', transform: `scale(${k})`, margin: `${-(h - h * k) / 2}px ${-(w - w * k) / 2}px` });
+};
+const fillScreens = () => {
+  const v = cur.views[vi];
+  sel.innerHTML = v.s.map((s, i) => `<option value="${i}">${isEn() ? s[2] : s[1]}</option>`).join('');
+  views.innerHTML = cur.views.length > 1 ? cur.views.map((x, i) => `<button type="button" aria-pressed="${i === vi}" data-v="${i}">${isEn() ? x.en : x.ar}</button>`).join('') : '';
+};
+const show = i => { const v = cur.views[vi]; frame.src = v.base + v.s[i][0].replace(/^([^#]+)/, '$1.html'); sel.value = i; };
+const openDemo = (key, view, from) => {
+  cur = P[key]; if (!cur) return; opener = from;
+  vi = Math.max(0, cur.views.findIndex(v => v.k === view));
+  title.textContent = isEn() ? cur.en : cur.ar;
+  live.hidden = !cur.live; if (cur.live) live.href = cur.live;
+  fillScreens(); dlg.showModal(); fit(); show(0);
+};
+views.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; vi = +b.dataset.v; fillScreens(); fit(); show(0); });
+sel.addEventListener('change', () => show(+sel.value));
+addEventListener('resize', fit);
+dlg.addEventListener('close', () => { frame.src = 'about:blank'; cur = null; opener?.focus(); });
+addEventListener('langchange', () => { if (cur && dlg.open) { title.textContent = isEn() ? cur.en : cur.ar; const i = sel.value; fillScreens(); sel.value = i; } });
+
+/* ---------- certificates, and closing any dialog ---------- */
+const viewer = $('#viewer'), vImg = $('#viewImg');
+document.addEventListener('click', e => {
+  const d = e.target.closest('[data-demo]'); if (d) { openDemo(d.dataset.demo, d.dataset.view, d); return; }
+  const c = e.target.closest('[data-img]'); if (c) { opener = c; vImg.src = c.dataset.img; vImg.alt = (c.querySelector('b') || c.querySelector('span'))?.textContent || ''; viewer.showModal(); return; }
+  const x = e.target.closest('[data-close]'); if (x) x.closest('dialog').close();
+});
+viewer.addEventListener('click', e => { if (e.target === viewer) viewer.close(); });
+viewer.addEventListener('close', () => opener?.focus());
+})();
