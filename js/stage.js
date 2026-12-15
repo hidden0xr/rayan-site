@@ -106,6 +106,13 @@
     function setFull(on) {
       full = on; host.classList.toggle('is-full', on); document.documentElement.classList.toggle('has-full', on);
       if (on) host.appendChild(xBtn); else bar.appendChild(xBtn); // in full screen the close button sits in the overlay's header, not in the device bar
+      // Reopening this demo starts a fresh simulation. Destroy the closed
+      // document so its telemetry timer and charts stop immediately.
+      if (!on && inVault && key === 'raqeeb' && loaded) {
+        fr.removeAttribute('src');
+        delete fr.dataset.file;
+        loaded = false;
+      }
       if (on && !loaded) load(0);
       fit(); draw();
       if (on) xBtn.focus({ preventScroll: true });

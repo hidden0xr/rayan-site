@@ -198,7 +198,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-goto
     study.after(end);
     swap();
   };
-  $$('dialog.dossier').forEach(build);
+  // Build the case and assign its image URLs only when someone opens it.
 
   let navigatingCases = false;
   function openCaseFromUrl() {
@@ -206,7 +206,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-goto
     const id = location.hash.slice(1);
     const target = /^dossier-(hom|pjp|cmp|raqeeb|eco)$/.test(id) ? document.getElementById(id) : null;
     $$('dialog.dossier[open]').forEach(dialog => { if (dialog !== target) dialog.close(); });
-    if (target && !target.open) { target.showModal(); target.scrollTop = 0; }
+    if (target && !target.open) { build(target); target.showModal(); target.scrollTop = 0; }
     navigatingCases = false;
   }
   addEventListener('popstate', openCaseFromUrl);
