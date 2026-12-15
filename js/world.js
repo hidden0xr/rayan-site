@@ -24,14 +24,13 @@ const panels = Object.fromEntries($$('.hud__p', hud).map(p => [p.dataset.s, p]))
 /* ---------- what lives where ---------- */
 // screen: [image, device, x, y, z, rotateY, view index, screen index]
 const SHOTS = {
-  hom:    [['wifada-dash', 'desk', 0, 0, 0, 0, 0, 0], ['wifada-screen', 'desk', 1350, 560, -1000, -22, 0, 1], ['wifada-live', 'desk', -1400, -520, -800, 20, 0, 9],
+  hom:    [['wifada-dash', 'desk', 0, 0, 0, 0, 0, 0], ['wifada-screen', 'desk', 1350, 560, -1000, -22, 0, 1], ['wifada-forms', 'desk', -1400, -520, -800, 20, 0, 5],
            ['wifada-insp', 'phone', 880, -420, 420, -14, 1, 1], ['wifada-guide', 'phone', -940, 420, 260, 16, 2, 0]],
-  pjp:    [['pjp-op', 'desk', 0, 0, 0, 0, 1, 0], ['pjp-portal', 'phone', 980, 300, 380, -16, 0, 0], ['pjp-time', 'phone', -1020, -200, 300, 18, 0, 3],
+  pjp:    [['pjp-op', 'desk', 0, 0, 0, 0, 1, 0], ['pjp-portal', 'phone', 980, 300, 380, -16, 0, 0], ['pjp-docs', 'phone', -1020, -200, 300, 18, 0, 2],
            ['pjp-field', 'desk', -300, 760, -1300, 6, 1, 5]],
   cmp:    [['cmp-main', 'desk', 0, 0, 0, 0, 0, 0], ['cmp-low', 'desk', 1250, -560, -900, -20, 0, 0]],
   raqeeb: [['raq-main', 'desk', 0, 0, 0, 0, 0, 0], ['raq-low', 'crop', -1150, -520, 420, 16, 0, 0]],
-  eco:    [['eco-dash', 'desk', 0, 0, 0, 0, 0, 0], ['eco-sim', 'desk', 1350, 520, -1000, -22, 0, 1], ['eco-ana', 'desk', -1380, -480, -900, 20, 0, 2],
-           ['eco-rep', 'desk', 900, -700, -1700, -12, 0, 3]]
+  eco:    [['eco-dash', 'desk', 0, 0, 0, 0, 0, 0], ['eco-sim', 'desk', 1350, 520, -1000, -22, 0, 1], ['eco-ana', 'desk', -1380, -480, -900, 20, 0, 2]]
 };
 const SIZE = { desk: [1600, 1000], phone: [440, 952], crop: [960, 480] };
 const PJ = Object.keys(SHOTS);
@@ -239,6 +238,65 @@ function layout() {
     o.position.set(base.st.x + dir * x, base.y, base.z); o.rotation.y = THREE.MathUtils.degToRad(base.ry * dir); });
   // the exit word and the field numbers sit where their camera looks
   objs.forEach(({ o, el }) => { const id = el && el.dataset && el.dataset.obj; if (!id || id === 'name') return; const i = ST.findIndex(s => s.id === id); if (i >= 0) o.position.set(poses[i].l.x, poses[i].l.y, ST[i].z); });
+  fitScreens();
+}
+// every screen and its caption lands inside the free part of the view at its stop: below the bar, above the station
+// track, clear of the text panel (beside it on desktop, under it on phones). Measured from the real layout, in pixels,
+// then moved in the camera's own plane, so the composition keeps its depth and only what would be cut is pulled in.
+const fitCam = new THREE.PerspectiveCamera(45, 1, 10, 60000), fv = new THREE.Vector3(), fr = new THREE.Vector3(), fu = new THREE.Vector3();
+function fitScreens() {
+  const nav = $('#nav'), top = (nav ? nav.offsetHeight : 72) + (mobile ? 10 : 18), trackTop = track.getBoundingClientRect().top - view.getBoundingClientRect().top;
+  const vr = view.getBoundingClientRect(), rtl = !en();
+  ST.forEach((st, i) => {
+    if (!st.proj) return;
+    const pn = panels[st.id], pr = pn ? pn.getBoundingClientRect() : null;
+    let R;
+    if (mobile) { const head = pn && pn.querySelector('.hud__n'), ht = head ? head.getBoundingClientRect().top - vr.top : H * .5; R = { l: 12, r: W - 12, t: top, b: ht - 18 }; }
+    else { const hl = pr ? pr.left - vr.left : W * .66, hr = pr ? pr.right - vr.left : W * .34;
+      R = rtl ? { l: 20, r: hl - 28, t: top, b: trackTop - 16 } : { l: hr + 28, r: W - 20, t: top, b: trackTop - 16 }; }
+    const mine = objs.filter(ob => ob.base && ob.base.st === st && !(ob.gl ? ob.gl.pn : (ob.el && ob.el.classList.contains('w3--pn'))));
+    const dims = ob => ob.gl ? [ob.gl.w, ob.gl.h] : [ob.el.offsetWidth, ob.el.offsetHeight];
+    const off = new THREE.Vector3(), tgt = new THREE.Vector3();
+    const setCam = k => { const ps = dolly(poses[i], .6); fitCam.aspect = W / H; tgt.copy(ps.l).add(off);
+      fitCam.position.copy(tgt).addScaledVector(fv.copy(ps.p).sub(ps.l), k); fitCam.up.set(0, 1, 0); fitCam.lookAt(tgt); fitCam.updateProjectionMatrix(); fitCam.updateMatrixWorld(); };
+    const groupBox = () => mine.map(box).reduce((a, b) => [Math.min(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.max(a[3], b[3])], [1e9, -1e9, 1e9, -1e9]);
+    const box = ob => { const [w, h] = dims(ob); ob.o.updateMatrixWorld(true); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (const [cx, cy] of [[-w / 2, h / 2], [w / 2, h / 2], [-w / 2, -h / 2 - 130], [w / 2, -h / 2 - 130]]) { // 130: the caption under it
+        const q = new THREE.Vector3(cx, cy, 0).applyMatrix4(ob.o.matrixWorld).project(fitCam);
+        const sx = (q.x + 1) / 2 * W, sy = (1 - q.y) / 2 * H; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); }
+      return [x0, x1, y0, y1]; };
+    // 1. step the camera back along its own line of sight until the whole group fits (at most 1.45×): the
+    //    composition is kept, only smaller
+    //    each step first pans so the group is centred in the free area (cheaper than stepping back)
+    const right = new THREE.Vector3(), up = new THREE.Vector3();
+    const centre = k => { for (let it = 0; it < 3; it++) { setCam(k); const [x0, x1, y0, y1] = groupBox();
+      const dx = (R.l + R.r) / 2 - (x0 + x1) / 2, dy = (R.t + R.b) / 2 - (y0 + y1) / 2; if (Math.abs(dx) < 1 && Math.abs(dy) < 1) break;
+      right.setFromMatrixColumn(fitCam.matrixWorld, 0); up.setFromMatrixColumn(fitCam.matrixWorld, 1);
+      const wpp = 2 * fitCam.position.distanceTo(tgt) * TAN / H; off.addScaledVector(right, -dx * wpp).addScaledVector(up, dy * wpp); } };
+    // on a phone the free area is small: a modest step back and centring only. Pulling objects sideways there drags
+    // far ones (near the camera) into view, huge and faded, so phones keep the composition and accept a slight crop
+    const KMAX = mobile ? 1.2 : 1.45;
+    let k = 1;
+    // never back the camera up to within 1400 units of the stop before it (its type would fill the view, cut)
+    const prevZ = i > 0 ? ST[i - 1].z : Infinity, kOk = kk => { setCam(kk); return fitCam.position.z < prevZ - 1400; };
+    for (; k < KMAX && kOk(k + .05); k += .05) { centre(k); const [x0, x1, y0, y1] = groupBox(); if (x0 >= R.l && x1 <= R.r && y0 >= R.t && y1 <= R.b) break; }
+    k = Math.min(k, KMAX); centre(k);
+    { const l = poses[i].l, d = poses[i].p.clone().sub(l).multiplyScalar(k); l.add(off); poses[i].p.copy(l).add(d); }
+    // 2. what still does not fit is pulled in, in the camera's plane
+    if (mobile) return;
+    fr.setFromMatrixColumn(fitCam.matrixWorld, 0); fu.setFromMatrixColumn(fitCam.matrixWorld, 1);
+    const fwd = new THREE.Vector3(); fitCam.getWorldDirection(fwd);
+    mine.forEach(ob => {
+      for (let it = 0; it < 3; it++) {
+        const [x0, x1, y0, y1] = box(ob);
+        const fit = (a0, a1, lo, hi) => a1 - a0 > hi - lo ? (lo + hi) / 2 - (a0 + a1) / 2 : a0 < lo ? lo - a0 : a1 > hi ? hi - a1 : 0;
+        const dx = fit(x0, x1, R.l, R.r), dy = fit(y0, y1, R.t, R.b);
+        if (Math.abs(dx) < .5 && Math.abs(dy) < .5) break;
+        const dist = fv.copy(ob.o.position).sub(fitCam.position).dot(fwd), wpp = 2 * dist * TAN / H; // world units per pixel at its depth
+        ob.o.position.addScaledVector(fr, dx * wpp).addScaledVector(fu, -dy * wpp);
+      }
+    });
+  });
 }
 
 /* ---------- scroll → flight ---------- */
@@ -446,7 +504,8 @@ const goLive = id => {
   f.className = 'scr__live'; f.tabIndex = -1; f.title = ''; f.setAttribute('aria-hidden', 'true');
   // the WebGL screen only opens its window once the app has drawn something and its DOM copy sits where the screen is;
   // otherwise the still screenshot stays (never a dark hole)
-  const reveal = () => { if (!(live && live.f === f)) return; if (live.o) live.o.element.style.visibility = ''; f.classList.add('on'); if (gl) { b.live = true; w3d.classList.add('is-under'); glScr.fade(b, true); } else b.classList.add('is-live'); };
+  const noBars = () => { try { const d = f.contentDocument, st = d.createElement('style'); st.textContent = 'html{scrollbar-width:none}::-webkit-scrollbar{display:none}'; d.head.appendChild(st); } catch (e) { /* other origin */ } };
+  const reveal = () => { if (!(live && live.f === f)) return; noBars(); if (live.o) live.o.element.style.visibility = ''; f.classList.add('on'); if (gl) { b.live = true; w3d.classList.add('is-under'); glScr.fade(b, true); } else b.classList.add('is-live'); };
   const check = (n = 0) => { if (!(live && live.f === f)) return;
     if (appDrawn(f) && (!gl || placed(b, live.o.element))) return reveal();
     if (n < 12) setTimeout(() => check(n + 1), 250); else dropLive(); };
