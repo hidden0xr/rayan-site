@@ -119,3 +119,93 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-goto
   let sx = null; d.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
   d.addEventListener('touchend', e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 50) show(cur + ((dx < 0) !== (document.documentElement.dir === 'rtl') ? 1 : -1)); });
 })();
+
+/* v22: the case files as full-screen case studies in each project's colours.
+   Built from what is already on the page, so the studio keeps editing one source:
+   hero = the project's kicker, summary and facts; then key numbers, before/after, the story, the screens, and what to do next.
+   Dialogs scroll on their own: Lenis is stopped and the page is locked while any modal dialog is open. */
+(() => {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const en = () => document.documentElement.lang === 'en';
+  const FILE = p => (window.SITE_FILES || {})[p] || p;
+  const P = window.PROJECTS || {};
+  // screenshot, device (d desk, p phone, w wide crop), view index, screen index: the same screens the world shows
+  const SH = {
+    hom: [['wifada-dash', 'd', 0, 0], ['wifada-insp', 'p', 1, 1], ['wifada-screen', 'd', 0, 1], ['wifada-guide', 'p', 2, 0], ['wifada-forms', 'd', 0, 5]],
+    pjp: [['pjp-op', 'd', 1, 0], ['pjp-portal', 'p', 0, 0], ['pjp-field', 'd', 1, 5], ['pjp-docs', 'p', 0, 2]],
+    cmp: [['cmp-main', 'd', 0, 0], ['cmp-low', 'd', -1, -1]],
+    raqeeb: [['raq-main', 'd', 0, 0], ['raq-low', 'w', -1, -1]],
+    eco: [['eco-dash', 'd', 0, 0], ['eco-sim', 'd', 0, 1], ['eco-ana', 'd', 0, 2]]
+  };
+  const order = Object.keys(SH);
+  const cap = (k, vi, si) => { const v = P[k] && P[k].views && P[k].views[vi], s = v && v.s[si]; return s ? (en() ? s[2] : s[1]) : ''; };
+  const clones = [], live = [];
+  const swap = () => { const E = en(); clones.forEach(c => { if (c.dataset.ar != null) c.innerHTML = E ? c.dataset.en : c.dataset.ar; }); live.forEach(f => f()); };
+  const cl = el => { const c = el.cloneNode(true); [c, ...$$('[data-en]', c)].forEach(x => { if (x.hasAttribute && x.hasAttribute('data-en')) { if (x.dataset.ar == null) x.dataset.ar = x.innerHTML; clones.push(x); } }); return c; };
+  const TT = el => T(el.dataset.ar != null ? el.dataset.ar : el.innerHTML, el.dataset.en || el.textContent);
+  const T = (ar, en_) => { const s = document.createElement('span'); s.dataset.ar = ar; s.dataset.en = en_; s.innerHTML = en() ? en_ : ar; clones.push(s); return s; };
+
+  const build = d => {
+    if (d.dataset.built) return; d.dataset.built = 1;
+    const k = d.id.replace('dossier-', ''), hp = $(`.hud__p[data-s="${k}"]`), study = $('.study', d), head = $('.dossier__h', d);
+    if (!hp || !study) return;
+    d.classList.add('cs'); d.setAttribute('style', hp.getAttribute('style') || '');
+    // top bar: reading progress
+    const bar = document.createElement('i'); bar.className = 'cs__prog'; bar.setAttribute('aria-hidden', 'true'); head.appendChild(bar);
+    d.addEventListener('scroll', () => { const m = d.scrollHeight - d.clientHeight; bar.style.transform = `scaleX(${m > 0 ? d.scrollTop / m : 0})`; }, { passive: true });
+    // hero
+    const hero = document.createElement('div'); hero.className = 'cs__hero';
+    const n = $('.hud__n', hp); if (n) { const kk = cl(n); kk.className = 'cs__kick mono'; hero.appendChild(kk); }
+    const t = document.createElement('div'); t.className = 'cs__title'; t.setAttribute('aria-hidden', 'true'); t.appendChild(TT($('.hud__t', hp))); hero.appendChild(t);
+    const c = $('.hud__copy', hp); if (c) { const cc = cl(c); cc.className = 'cs__lead'; hero.appendChild(cc); }
+    const f = $('.hud__facts', hp); if (f) { const ff = cl(f); ff.className = 'cs__meta'; hero.appendChild(ff); }
+    const sh = SH[k] || [];
+    if (sh[0]) { const fig = document.createElement('figure'); fig.className = 'cs__shot cs__shot--hero'; fig.innerHTML = `<img src="${FILE(`img/shots/${sh[0][0]}.webp`)}" alt="" decoding="async">`; hero.appendChild(fig); live.push(() => { $('img', fig).alt = cap(k, sh[0][2], sh[0][3]); }); }
+    head.after(hero);
+    // every section gets a number, so the reader sees how long the story is
+    let i = 0; $$(':scope > section', study).forEach(s => { if (s.classList.contains('ba') || s.classList.contains('study__honest')) return; const h = $('h4', s); if (h) h.setAttribute('data-i', String(++i).padStart(2, '0')); });
+    // screens
+    if (sh.length > 1) {
+      const g = document.createElement('section'); g.className = 'cs__gal';
+      const h = document.createElement('h4'); h.appendChild(T('الشاشات', 'Screens')); g.appendChild(h);
+      const row = document.createElement('div'); row.className = 'cs__row'; row.tabIndex = 0; row.setAttribute('role', 'region'); g.appendChild(row);
+      sh.slice(1).forEach(([img, dev, vi, si]) => {
+        const fig = document.createElement('figure'); fig.className = 'cs__shot cs__shot--' + dev;
+        fig.innerHTML = `<img src="${FILE(`img/shots/${img}.webp`)}" alt="" loading="lazy" decoding="async"><figcaption></figcaption>`;
+        const set = () => { const t2 = cap(k, vi, si); $('img', fig).alt = t2; $('figcaption', fig).textContent = t2; fig.classList.toggle('no-cap', !t2); };
+        set(); live.push(set); row.appendChild(fig);
+      });
+      live.push(() => row.setAttribute('aria-label', en() ? 'Screens' : 'الشاشات'));
+      const hon = $('.study__honest', study); hon ? study.insertBefore(g, hon) : study.appendChild(g);
+    }
+    // what next: try it, or the next case
+    const nx = order[(order.indexOf(k) + 1) % order.length], nd = $('#dossier-' + nx), nhp = $(`.hud__p[data-s="${nx}"]`);
+    const end = document.createElement('div'); end.className = 'cs__end';
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'cs__btn cs__btn--main'; go.dataset.open = k; go.appendChild(T('ادخل التطبيق وجرّبه', 'Enter the app and try it')); end.appendChild(go);
+    if (nd && nhp) {
+      const nb = document.createElement('button'); nb.type = 'button'; nb.className = 'cs__next'; nb.dataset.study = nx;
+      const sm = document.createElement('small'); sm.appendChild(T('المشروع التالي', 'Next case')); nb.appendChild(sm);
+      nb.appendChild(TT($('.hud__t', nhp))); nb.style.setProperty('--nac', getComputedStyle(nhp).getPropertyValue('--cac'));
+      end.appendChild(nb);
+    }
+    study.after(end);
+    swap();
+  };
+  $$('dialog.dossier').forEach(build);
+  addEventListener('langchange', swap);
+
+  // one modal at a time: opening the next case closes this one; opening the app closes the case
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.cs__next, .cs__btn[data-open]'); if (!b) return;
+    const d = b.closest('dialog'); if (d && d.open) d.close();
+  }, true);
+
+  // lock the page behind any modal dialog, so the wheel and touch scroll the dialog only
+  const lenis = () => window.__lenis;
+  const sync = () => {
+    const on = !!document.querySelector('dialog[open]');
+    document.documentElement.classList.toggle('has-modal', on);
+    const l = lenis(); if (l) on ? l.stop() : l.start();
+  };
+  new MutationObserver(sync).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+})();

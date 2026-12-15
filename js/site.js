@@ -6,7 +6,7 @@ const G = typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined';
 
 let lenis = null;
 if (!RM && typeof Lenis !== 'undefined') {
-  lenis = new Lenis({ lerp: 0.11, smoothWheel: true });
+  lenis = window.__lenis = new Lenis({ lerp: 0.11, smoothWheel: true });
   if (G) { lenis.on('scroll', ScrollTrigger.update); gsap.ticker.add(t => lenis.raf(t * 1000)); gsap.ticker.lagSmoothing(0); }
   else { const raf = t => { lenis.raf(t); requestAnimationFrame(raf); }; requestAnimationFrame(raf); }
 }

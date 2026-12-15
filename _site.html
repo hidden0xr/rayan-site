@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="x-base-ts" content="1797316409209">
+<meta name="x-base-ts" content="1797316972860">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ريان فلفلان: أبني المنتج من الفكرة للنشر</title>
 <meta name="claude:search" content="A bilingual Arabic and English personal portfolio of a computer science student, built as a scroll-driven 3D flight: the real screens of five projects float in space, the camera flies from project to project, and any screen opens live in full screen. Case files, a search over every screen, then a timeline and contact.">
@@ -39,7 +39,7 @@
 </header>
 
 <main>
-<dialog class="cmdk" id="cmdk" aria-label="ابحث في الشاشات" data-en-label="Search the screens">
+<dialog class="cmdk" id="cmdk" data-lenis-prevent aria-label="ابحث في الشاشات" data-en-label="Search the screens">
   <div class="cmdk__box"><input id="cmdkQ" type="search" autocomplete="off" placeholder="ابحث في كل الشاشات: توقيع، باصات، مستندات…" data-en-ph="Search every screen: signature, buses, documents…"><kbd>Esc</kbd></div>
   <ol id="cmdkL" role="listbox"></ol>
   <p class="cmdk__f mono" data-en="↑ ↓ to move · Enter to open">↑ ↓ للتنقل · Enter للفتح</p>
@@ -159,10 +159,12 @@
 <div class="vault" aria-hidden="true">
   <div class="ch__stage" data-name="وِفادة" style="--cbg:#0b1417;--cac:#7fd0df;--cfill:#136a7c;--cfill-ink:#fff;--cline:#e9a65a"><div class="stage" data-proj="hom"></div></div><div class="ch__stage" data-name="مسار الضيف" style="--cbg:#20170f;--cac:#d6a75a"><div class="stage" data-proj="pjp"></div></div><div class="ch__stage" data-name="تحليلات الشكاوى" style="--cbg:#121733;--cac:#7f9bff"><div class="stage" data-proj="cmp"></div></div><div class="ch__stage" data-name="رقيب 4.0" style="--cbg:#0a0e13;--cac:#58a6ff"><div class="stage" data-proj="raqeeb"></div></div><div class="ch__stage" data-name="EcoTwin" style="--cbg:#06201a;--cac:#3ddba0"><div class="stage" data-proj="eco"></div></div>
 </div>
-<dialog aria-label="وِفادة" class="dossier" id="dossier-hom">
+<dialog aria-label="وِفادة" data-lenis-prevent class="dossier" id="dossier-hom">
 <header class="dossier__h"><p class="mono" data-en="Case file · 01">ملف المشروع · 01</p><h3 class="led" data-en="Wifada">وِفادة</h3><button aria-label="إغلاق" class="dossier__x" data-close="" data-en-label="Close" type="button">✕</button></header>
 <div class="study">
+<ul class="kpis"><li><b>6</b><span data-en="Roles, each with its own screen">أدوار، لكل دور شاشته</span></li><li><b>27</b><span data-en="Items in one housing inspection">بند في كشف المسكن</span></li><li><b>4</b><span data-en="Correction deadlines, from 2 to 6 hours">مهل تصحيح، من ساعتين لست</span></li><li><b>3</b><span data-en="Signature versions before it held on phones">نسخ للتوقيع قبل ما يثبت على الجوال</span></li></ul>
 <section><h4 data-en="The problem">المشكلة</h4><p data-en="In Hajj 1447 AH I worked customer service with Mashariq and took part in the housing inspections. The checklists were paper: the inspector writes notes on the sheet, the supervisor learns who has finished by phone, and at the end of the day it is hard to say which notes are still open and who is on them. Transport had the same gap: has the bus left, has it arrived, is there a problem.">في حج 1447هـ اشتغلت مع مشارق في خدمة العملاء، وشاركت في فحص المساكن. الكشوف كانت ورقية: المفتش يكتب ملاحظاته على الكشف، والمشرف يعرف مين خلّص بالاتصال، وفي آخر اليوم صعب تعرف أي ملاحظة لسه مفتوحة ومين يتابعها. ونفس الشي في النقل: الباص طلع؟ وصل؟ فيه مشكلة؟</p></section>
+<section class="ba"><div class="ba__c ba__c--before"><h5 data-en="Before">قبل</h5><ul><li data-en="Inspections on paper">الكشوف على الورق</li><li data-en="The supervisor learns who finished by phone">المشرف يعرف مين خلّص بالاتصال</li><li data-en="By evening, nobody knows which notes are still open">آخر اليوم ما تعرف أي ملاحظة لسه مفتوحة</li></ul></div><div class="ba__c ba__c--after"><h5 data-en="After">بعد</h5><ul><li data-en="The inspection on the phone, signed by the housing officer">الكشف على الجوال بتوقيع مسؤول السكن</li><li data-en="The board updates itself as work is done">اللوحة تتحدّث لحالها أول بأول</li><li data-en="Every note has an owner and a deadline, and closes only with proof">كل ملاحظة لها مسؤول ومهلة، وما تنقفل إلا بدليل</li></ul></div></section>
 <section><h4 data-en="What I built">وش بنيت</h4><ul>
 <li data-en="Six roles, each with its own screen: admin, center supervisor, housing supervisor, inspector, transport supervisor and bus guide. Sign-in with a PIN.">ستة أدوار، كل دور له شاشته: مدير، مشرف مركز، مشرف إسكان، مفتش، مشرف نقل، ومرشد حافلة. الدخول برقم سري قصير.</li>
 <li data-en="A daily roster that assigns hotels to inspectors, and a route plan for the day.">توزيع يومي يوزّع الفنادق على المفتشين، ومسار لليوم.</li>
@@ -183,10 +185,12 @@
 <li data-en="The signature went through three versions (canvas, inline SVG, a separate page in an iframe) before it worked reliably on phones, with a photo upload as a fallback.">التوقيع مر بثلاث نسخ (Canvas، SVG داخل الصفحة، وصفحة مستقلة داخل iframe) قبل ما يثبت على الجوالات، ومعه رفع صورة كاحتياط.</li></ul></section>
 <section class="study__honest"><h4 data-en="Honestly">بصراحة</h4><p data-en="A demo with synthetic data. It was not run or approved by Mashariq. Buttons that need the database show a note here; the full version is behind the link. The map on the center screen is switched off in the demo.">نسخة تجريبية ببيانات اصطناعية، وما شغّلتها ولا اعتمدتها مشارق. الأزرار اللي تحتاج قاعدة البيانات تعطيك تنبيه هنا، والنسخة الكاملة على الرابط. الخريطة في شاشة المركز مطفأة في العرض.</p></section>
 </div>
-</dialog><dialog aria-label="مسار الضيف" class="dossier" id="dossier-pjp">
+</dialog><dialog aria-label="مسار الضيف" data-lenis-prevent class="dossier" id="dossier-pjp">
 <header class="dossier__h"><p class="mono" data-en="Case file · 02">ملف المشروع · 02</p><h3 class="led" data-en="Guest Journey">مسار الضيف</h3><button aria-label="إغلاق" class="dossier__x" data-close="" data-en-label="Close" type="button">✕</button></header>
 <div class="study">
+<ul class="kpis"><li><b>3</b><span data-en="Languages: Arabic, English and Bengali">لغات: عربي وإنجليزي وبنغالي</span></li><li><b>8</b><span data-en="Sections in the pilgrim portal">أقسام في بوابة الحاج</span></li><li><b>7</b><span data-en="Sections on the team board">أقسام في لوحة الفريق</span></li><li><b>2</b><span data-en="Interfaces in one app: pilgrim and team">واجهتين في تطبيق واحد: الحاج والفريق</span></li></ul>
 <section><h4 data-en="The problem">المشكلة</h4><p data-en="In the field the same questions came again and again: where is my hotel, when is the bus, what papers do I need. The answer came by phone, and the team had no single record of who asked for what.">في الميدان كانت نفس الأسئلة تتكرر: وين فندقي، متى الباص، وش أحتاج من أوراق. والجواب يجي بمكالمة، والفريق ما عنده سجل واحد لمين طلب وش.</p></section>
+<section class="ba"><div class="ba__c ba__c--before"><h5 data-en="Before">قبل</h5><ul><li data-en="The same questions again and again: where is my hotel, when is the bus?">نفس الأسئلة تتكرر: وين فندقي؟ متى الباص؟</li><li data-en="The answer comes by phone">الجواب يجي بمكالمة</li><li data-en="No single record of who asked for what">ما فيه سجل واحد لمين طلب وش</li></ul></div><div class="ba__c ba__c--after"><h5 data-en="After">بعد</h5><ul><li data-en="Hotel, bus and documents in one place on the phone">الفندق والباص والمستندات في مكان واحد على الجوال</li><li data-en="A help request reaches the team as a report">طلب المساعدة يوصل للفريق كبلاغ</li><li data-en="The pilgrim sees the status until it is closed">الحاج يشوف حالة طلبه لين ينقفل</li></ul></div></section>
 <section><h4 data-en="What I built">وش بنيت</h4><ul>
 <li data-en="For the pilgrim: my portal, arrival and service (representative, hotel, meeting point, transport), documents, journey log, help request and an emergency button, family, Nusuk, and a Hajj guide.">للحاج: بوابتي، الاستقبال والخدمة (المندوب، الفندق، نقطة اللقاء، النقل)، مستنداتي، سجل الرحلة، طلب مساعدة وزر استغاثة، العائلة، نسك، ودليل الحج.</li>
 <li data-en="Three languages: Arabic, English and Bengali.">ثلاث لغات: العربية والإنجليزية والبنغالية.</li>
@@ -204,9 +208,10 @@
 <li data-en="Separate API routes for documents, calls and voice, so the heavy parts don't block the page.">مسارات API منفصلة للمستندات والمكالمات والصوت، عشان الأجزاء الثقيلة ما تعطل الصفحة.</li></ul></section>
 <section class="study__honest"><h4 data-en="Honestly">بصراحة</h4><p data-en="Synthetic data only, no real pilgrims. Two team screens (transport and center board) were not working when I captured, so they are left out here.">بيانات اصطناعية فقط، وما فيه أي حاج حقيقي. شاشتين للفريق (النقل ولوحة المركز) ما كانت شغالة وقت النسخ، فما حطيتها هنا.</p></section>
 </div>
-</dialog><dialog aria-label="تحليلات الشكاوى" class="dossier" id="dossier-cmp">
+</dialog><dialog aria-label="تحليلات الشكاوى" data-lenis-prevent class="dossier" id="dossier-cmp">
 <header class="dossier__h"><p class="mono" data-en="Case file · 03">ملف المشروع · 03</p><h3 class="led" data-en="Complaints">تحليلات الشكاوى</h3><button aria-label="إغلاق" class="dossier__x" data-close="" data-en-label="Close" type="button">✕</button></header>
 <div class="study">
+<ul class="kpis"><li><b>4</b><span data-en="Indicators at the top of the board">مؤشرات في أعلى اللوحة</span></li><li><b>4</b><span data-en="Filters: city, status, type and date">فلاتر: المدينة والحالة والنوع والتاريخ</span></li><li><b>5</b><span data-en="Charts">رسوم بيانية</span></li><li><b>2</b><span data-en="Export formats: Excel and PDF">صيغ تصدير: Excel وPDF</span></li></ul>
 <section><h4 data-en="What it does">وش يسوي</h4><ul>
 <li data-en="Four numbers at the top: total, resolution rate, average response time, open complaints.">أربعة أرقام فوق: الإجمالي، نسبة الحل، متوسط زمن الرد، والمفتوحة.</li>
 <li data-en="Filters by city, status, type and date, and charts by type, city, response time, status and over time.">فلاتر بالمدينة والحالة والنوع والتاريخ، ورسوم حسب النوع والمدينة وزمن الرد والحالة وعلى مدار الوقت.</li>
@@ -217,9 +222,10 @@
 <li data-en="Chart.js for the charts, jsPDF and xlsx for export.">Chart.js للرسوم، وjsPDF وxlsx للتصدير.</li></ul></section>
 <section class="study__honest"><h4 data-en="Honestly">بصراحة</h4><p data-en="The “AI analysis” section is rules computed from the data (top city, slowest response and so on), not a language model. The version here is not connected to a real database.">قسم «التحليل الذكي» قواعد محسوبة من البيانات (أكثر مدينة، أبطأ رد، وهكذا)، مو نموذج لغوي. والنسخة هنا ما تتصل بقاعدة بيانات حقيقية.</p></section>
 </div>
-</dialog><dialog aria-label="رقيب 4.0" class="dossier" id="dossier-raqeeb">
+</dialog><dialog aria-label="رقيب 4.0" data-lenis-prevent class="dossier" id="dossier-raqeeb">
 <header class="dossier__h"><p class="mono" data-en="Case file · 04">ملف المشروع · 04</p><h3 class="led" data-en="Raqeeb 4.0">رقيب 4.0</h3><button aria-label="إغلاق" class="dossier__x" data-close="" data-en-label="Close" type="button">✕</button></header>
 <div class="study">
+<ul class="kpis"><li><b>2</b><span data-en="Seconds, roughly, between readings">ثانية تقريبًا بين كل قراءة</span></li><li><b>3</b><span data-en="Rules that flag an abnormal reading">قواعد تكشف القراءة الشاذة</span></li><li><b>6</b><span data-en="Fields in every MQTT message">حقول في كل رسالة MQTT</span></li><li><b>7,500</b><span data-en="SAR estimated loss in the worked example">ريال خسارة تقديرية في المثال</span></li></ul>
 <section><h4 data-en="How it works">كيف يشتغل</h4><ol class="flow">
 <li data-en="ESP32-S3 (simulated on Wokwi) publishes every ~2 s">ESP32-S3 (محاكى على Wokwi) يرسل كل ثانيتين تقريبًا</li>
 <li class="mono" dir="ltr">raqeeb/jeddah/mtr-001/telemetry</li>
@@ -233,9 +239,10 @@
 <li data-en="So I validate the reply, and when it fails the report is built from a fixed template with the same fields. The demo here shows that fallback path.">فصرت أتحقق من الرد، وإذا فشل يُبنى التقرير من قالب ثابت بنفس الحقول. العرض هنا يوريك هذا المسار الاحتياطي.</li></ul></section>
 <section class="study__honest"><h4 data-en="Honestly">بصراحة</h4><p data-en="Initial qualification only; I withdrew after it. No award, no funding, and it was never installed in a real factory. The end-to-end path from the sensor was not fully verified. The board here is rebuilt from the prototype description, not a screenshot of the Replit app; readings are generated in your browser in the same pattern as the Wokwi sketch.">تأهل مبدئي فقط، وانسحبت بعده. ما فيه جائزة ولا تمويل، وما تركّب في مصنع حقيقي. والمسار من الحساس للنهاية ما تأكد كامل. اللوحة هنا إعادة بناء من وصف النموذج، مو لقطة من تطبيق Replit، والقراءات تتولد في متصفحك بنفس نمط محاكي Wokwi.</p></section>
 </div>
-</dialog><dialog aria-label="EcoTwin" class="dossier" id="dossier-eco">
+</dialog><dialog aria-label="EcoTwin" data-lenis-prevent class="dossier" id="dossier-eco">
 <header class="dossier__h"><p class="mono" data-en="Case file · 05">ملف المشروع · 05</p><h3 class="led" data-en="EcoTwin">EcoTwin</h3><button aria-label="إغلاق" class="dossier__x" data-close="" data-en-label="Close" type="button">✕</button></header>
 <div class="study">
+<ul class="kpis"><li><b>6</b><span data-en="Traceable formulas in the engine">معادلات قابلة للتتبع في المحرك</span></li><li><b>85%</b><span data-en="Savings cap in the engine">سقف التوفير في المحرك</span></li><li><b>86</b><span data-en="Months to pay back in the worked example">شهر للاسترداد في المثال المحلول</span></li><li><b>2</b><span data-en="Days for the whole scope">يومين للنطاق كامل</span></li></ul>
 <section><h4 data-en="The engine">المحرك</h4><p data-en="Deterministic, so every number can be traced:">محدد وقابل للتتبع، كل رقم تقدر ترجع له:</p>
 <pre class="eq" dir="ltr">savings  = baseline × Σ s_i × 0.9^i   (cap 85%)
 money    = kWh × 0.18 SAR
