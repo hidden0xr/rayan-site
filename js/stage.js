@@ -4,7 +4,7 @@
    Exposes window.STAGES[proj] = { show(view, screen), next(), tour(on), full(on), config } for theatre.js. */
 (() => {
   const P = window.PROJECTS = {
-    hom: { ar: 'مرصد الإسكان', en: 'Housing Ops', live: 'https://housing-field-ops-demo.vercel.app', views: [
+    hom: { ar: 'وِفادة', en: 'Wifada', live: 'https://housing-field-ops-demo.vercel.app', views: [
       { k: 'admin', ar: 'الإدارة', en: 'Admin', dev: 'desk', base: 'demos/hom/admin/', s: [
         ['dashboard', 'لوحة التحكم', 'Dashboard'], ['screen', 'شاشة المركز', 'Center screen'], ['admin-hotels', 'الفنادق', 'Hotels'],
         ['admin-assignments', 'التوزيع اليومي', 'Daily roster'], ['route-planner', 'مسار اليوم', 'Route plan'], ['templates', 'النماذج', 'Templates'],
