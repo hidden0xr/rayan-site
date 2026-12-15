@@ -17,7 +17,14 @@
 
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-study],[data-open],[data-close]'); if (!b) return;
-    if (b.dataset.study) { const d = $('#dossier-' + b.dataset.study); d.showModal(); d.scrollTop = 0; return; }
+    if (b.dataset.study) {
+      if (b.matches('a') && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
+      e.preventDefault();
+      const id = 'dossier-' + b.dataset.study;
+      if (location.hash !== '#' + id) history.pushState(null, '', '#' + id);
+      openCaseFromUrl();
+      return;
+    }
     if (b.dataset.open) return openApp(b.dataset.open);
     if (b.hasAttribute('data-close')) b.closest('dialog').close();
   });
@@ -192,11 +199,31 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-goto
     swap();
   };
   $$('dialog.dossier').forEach(build);
+
+  let navigatingCases = false;
+  function openCaseFromUrl() {
+    navigatingCases = true;
+    const id = location.hash.slice(1);
+    const target = /^dossier-(hom|pjp|cmp|raqeeb|eco)$/.test(id) ? document.getElementById(id) : null;
+    $$('dialog.dossier[open]').forEach(dialog => { if (dialog !== target) dialog.close(); });
+    if (target && !target.open) { target.showModal(); target.scrollTop = 0; }
+    navigatingCases = false;
+  }
+  addEventListener('popstate', openCaseFromUrl);
+  addEventListener('hashchange', openCaseFromUrl);
+  $$('dialog.dossier').forEach(dialog => dialog.addEventListener('close', () => {
+    if (navigatingCases || dialog.open || location.hash !== '#' + dialog.id) return;
+    const url = new URL(location.href);
+    url.hash = 'project-' + dialog.id.slice(8);
+    history.replaceState(null, '', url);
+  }));
+  openCaseFromUrl();
+
   addEventListener('langchange', swap);
 
   // one modal at a time: opening the next case closes this one; opening the app closes the case
   document.addEventListener('click', e => {
-    const b = e.target.closest('.cs__next, .cs__btn[data-open]'); if (!b) return;
+    const b = e.target.closest('.cs__btn[data-open]'); if (!b) return;
     const d = b.closest('dialog'); if (d && d.open) d.close();
   }, true);
 
@@ -208,4 +235,5 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-goto
     const l = lenis(); if (l) on ? l.stop() : l.start();
   };
   new MutationObserver(sync).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+  sync();
 })();

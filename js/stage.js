@@ -43,7 +43,7 @@
     const L = (ar, en) => document.documentElement.lang === 'en' ? en : ar;
     st.innerHTML = `
       ${cfg.views.length > 1 ? `<div class="stage__views" role="tablist"></div>` : ''}
-      <div class="stage__dev"><div class="dev"><div class="dev__bar"><i></i><i></i><i></i><span class="dev__url" dir="ltr"></span><a class="dev__open" target="_blank" rel="noopener" aria-label="${L('افتح في تبويب جديد', 'Open in a new tab')}" data-en-label="Open in a new tab">↗</a><button class="dev__x" type="button" aria-label="${L('إغلاق ملء الشاشة', 'Close full screen')}" data-en-label="Close full screen"><span class="dev__xl">${L('إغلاق', 'Close')}</span><b aria-hidden="true">✕</b><kbd>Esc</kbd></button></div><div class="dev__prog"><i></i></div><div class="dev__vp"><iframe loading="lazy" title=""></iframe><div class="dev__cover"><span></span></div></div></div></div>
+      <div class="stage__dev"><div class="dev"><div class="dev__bar"><i></i><i></i><i></i><span class="dev__url" dir="ltr"></span><a class="dev__open" target="_blank" rel="noopener" aria-label="${L('افتح في تبويب جديد', 'Open in a new tab')}" data-en-label="Open in a new tab">↗</a><button class="dev__x" type="button" aria-label="${L('إغلاق ملء الشاشة', 'Close full screen')}" data-en-label="Close full screen"><span class="dev__xl">${L('إغلاق', 'Close')}</span><b aria-hidden="true">✕</b><kbd>Esc</kbd></button></div><div class="dev__prog"><i></i></div><div class="dev__vp"><iframe loading="lazy" title="${cfg.ar}"></iframe><div class="dev__cover"><span></span></div></div></div></div>
       <nav class="stage__list" aria-label="${L('الشاشات', 'Screens')}" data-en-label="Screens"><ol></ol></nav>`;
     const tabs = st.querySelector('.stage__views'), list = st.querySelector('ol'), dev = st.querySelector('.dev'), vp = st.querySelector('.dev__vp'),
       fr = st.querySelector('iframe'), url = st.querySelector('.dev__url'), open = st.querySelector('.dev__open'), cover = st.querySelector('.dev__cover'),
@@ -53,13 +53,15 @@
     xBtn.addEventListener('click', () => setFull(false));
 
     function fit() {
-      const [w, h] = W[view.dev];
+      const nativeMobile = full && key === 'raqeeb' && innerWidth <= 640;
+      let [w, h] = W[view.dev];
       let tw, th;
       if (full) { // fit the viewport, leave room for bar and list
         const bar = dev.querySelector('.dev__bar').offsetHeight, chrome = 60 + 16 + (tabs ? tabs.offsetHeight + 18 : 0) + list.parentElement.offsetHeight + 12 + bar;
         const availW = innerWidth - 32 - (view.dev === 'phone' ? 24 : 0), availH = Math.max(160, innerHeight - chrome);
         const s = Math.min(availW / w, availH / h, view.dev === 'phone' ? 1.15 : 1);
         tw = w * s; th = h * s;
+        if (nativeMobile) { w = tw = availW; h = th = availH; }
       } else {
         const box = devBox.clientWidth || 600;
         tw = view.dev === 'phone' ? Math.min(box - 28, 340) : box; th = h * tw / w;
@@ -109,7 +111,17 @@
       if (on) xBtn.focus({ preventScroll: true });
       host.dispatchEvent(new CustomEvent('full', { bubbles: true, detail: on }));
     }
-    fr.addEventListener('load', () => cover.classList.remove('on'));
+    fr.addEventListener('load', () => {
+      cover.classList.remove('on');
+      try {
+        fr.contentDocument?.addEventListener('keydown', event => {
+          if (full && event.key === 'Escape' && !event.defaultPrevented) {
+            event.preventDefault();
+            setFull(false);
+          }
+        });
+      } catch (_) { /* External documents control their own shortcuts. */ }
+    });
     st.addEventListener('click', e => {
       if (e.target.closest('.dev__x')) return setFull(false);
       const t = e.target.closest('button[data-i],button[data-v]'); if (!t) return;
