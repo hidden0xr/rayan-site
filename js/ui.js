@@ -22,7 +22,7 @@
       e.preventDefault();
       const id = 'dossier-' + b.dataset.study;
       if (location.hash !== '#' + id) history.pushState(null, '', '#' + id);
-      openCaseFromUrl();
+      dispatchEvent(new Event("portfolio:case-change"));
       return;
     }
     if (b.dataset.open) return openApp(b.dataset.open);
@@ -209,6 +209,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-goto
     if (target && !target.open) { build(target); target.showModal(); target.scrollTop = 0; }
     navigatingCases = false;
   }
+  addEventListener('portfolio:case-change', openCaseFromUrl);
   addEventListener('popstate', openCaseFromUrl);
   addEventListener('hashchange', openCaseFromUrl);
   $$('dialog.dossier').forEach(dialog => dialog.addEventListener('close', () => {

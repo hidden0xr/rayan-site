@@ -38,7 +38,8 @@
 
   document.querySelectorAll('.stage[data-proj]').forEach(st => {
     const key = st.dataset.proj, cfg = P[key]; if (!cfg) return;
-    const host = st.closest('.ch__stage') || st, inVault = !!st.closest('.vault');
+    const host = st.closest('.ch__stage') || st, vault = st.closest('.vault'), inVault = !!vault;
+    if (inVault) host.inert = true;
     let vi = 0, view = cfg.views[0], idx = 0, loaded = false, timer = 0, touring = false, full = false;
     const L = (ar, en) => document.documentElement.lang === 'en' ? en : ar;
     st.innerHTML = `
@@ -104,7 +105,9 @@
       host.dispatchEvent(new CustomEvent('tour', { bubbles: true, detail: on }));
     }
     function setFull(on) {
-      full = on; host.classList.toggle('is-full', on); document.documentElement.classList.toggle('has-full', on);
+      full = on;
+      if (inVault) { host.inert = !on; vault.setAttribute('aria-hidden', String(!on)); }
+      host.classList.toggle('is-full', on); document.documentElement.classList.toggle('has-full', on);
       if (on) host.appendChild(xBtn); else bar.appendChild(xBtn); // in full screen the close button sits in the overlay's header, not in the device bar
       // Reopening this demo starts a fresh simulation. Destroy the closed
       // document so its telemetry timer and charts stop immediately.
