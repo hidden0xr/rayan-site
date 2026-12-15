@@ -850,3 +850,45 @@ html[dir=ltr] .ch__stage.is-full:has(.stage[data-proj=hom])::before{background-p
 #dossier-hom .dossier__x:hover{background:#0a5566;color:#fff}
 #dossier-hom :focus-visible{outline-color:#c7772a}
 #dossier-hom .study__honest h4{color:#8a4f16}
+
+/* v21: «باختصار», three facts readable in a few seconds (a recruiter's first look at a CV lasts about 7 s, Ladders 2018) */
+.w3--lens span[data-en]{font-size:1em;color:#ffae3b;text-shadow:0 0 80px rgba(255,174,59,.45)}
+.hud__p--brief{width:min(520px,40vw)}
+.brief{margin:0;display:grid}
+.brief>div{display:grid;grid-template-columns:72px 1fr;gap:16px;padding:16px 0;border-top:1px solid var(--lline)}
+.brief>div:last-child{border-bottom:1px solid var(--lline)}
+.brief dt{font:500 12.5px/1.9 var(--mono);color:#ffae3b;letter-spacing:.04em}
+html[dir=rtl] .brief dt{letter-spacing:0;font-family:inherit;font-size:14px;line-height:1.75}
+.brief dd{margin:0;font-size:16px;line-height:1.7}
+.brief__acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.hud__p--brief .act--main,.for .act--main{background:#ffae3b;color:#0b0f17}
+/* v21: the greeting on a link made for one company (?for=) */
+.for{margin-bottom:22px;padding-inline-start:16px;border-inline-start:2px solid #ffae3b}
+.for__hi{font-size:12.5px;color:#ffae3b;letter-spacing:.04em;margin-bottom:8px}
+html[dir=rtl] .for__hi{letter-spacing:0;font-family:inherit;font-size:14px;font-weight:500}
+.for__note{font-size:16px;line-height:1.7;color:var(--ink);margin-bottom:14px;max-width:56ch;white-space:pre-line}
+.for .act{height:38px}
+@media (max-width:760px){
+  .hud__p--brief{inset-inline:0;top:auto;bottom:76px;transform:none;width:auto;padding:0 18px}
+  .brief>div{grid-template-columns:52px 1fr;gap:12px;padding:10px 0}
+  .brief dd{font-size:14px;line-height:1.6}html[dir=rtl] .brief dt{font-size:13px}
+  .brief__acts{margin-top:14px}
+  .for{margin-bottom:14px}.for__note{font-size:14px;margin-bottom:10px}
+  html.is-for .hud__p--intro .hud__line{font-size:18px}
+}
+
+/* v21: certificate viewer */
+.lb{width:min(1100px,94vw);max-height:92vh;max-height:92dvh;padding:0;border:0;background:transparent;color:#eef1f4;overflow:visible}
+.lb::backdrop{background:rgba(5,7,13,.86)}
+.lb__fig{margin:0;display:flex;flex-direction:column;align-items:center;gap:14px}
+.lb__fig img{max-width:100%;max-height:calc(92dvh - 110px);width:auto;height:auto;border-radius:10px;background:#fff;box-shadow:0 40px 120px rgba(0,0,0,.6)}
+.lb figcaption{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.lb figcaption b{font:600 18px/1.3 var(--disp)}.lb figcaption span{font-size:14px;color:#a6aec0}
+.lb__x{position:fixed;top:18px;inset-inline-end:18px;height:40px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(238,241,244,.22);color:#eef1f4;font-size:14px}
+.lb__nav{position:fixed;top:50%;transform:translateY(-50%);width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(238,241,244,.22);color:#eef1f4;font-size:20px}
+.lb__prev{inset-inline-start:18px}.lb__next{inset-inline-end:18px}
+.lb__x:hover,.lb__nav:hover{background:rgba(255,255,255,.16)}
+.lb__x:focus-visible,.lb__nav:focus-visible{outline:2px solid #ffae3b;outline-offset:2px}
+.lb__n{position:fixed;bottom:18px;inset-inline:0;text-align:center;font-size:12.5px;color:#a6aec0}
+.certs a{cursor:zoom-in}
+@media (max-width:760px){.lb__nav{top:auto;bottom:10px;transform:none;width:44px;height:44px}.lb__fig img{max-height:calc(92dvh - 150px)}}

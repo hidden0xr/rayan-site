@@ -40,8 +40,9 @@ const BG = { intro: '#05070d', f: '#080c17', end: '#05070d' };
 const projStyle = k => { const cs = getComputedStyle(panels[k]); return { bg: cs.getPropertyValue('--cbg').trim(), ac: cs.getPropertyValue('--cac').trim() }; };
 
 // stations, in flight order; w = share of the scroll
-const ST = [{ id: 'intro', z: 0, w: 1 }, { id: 'f0', z: -3400, w: .75, x: -420 }, { id: 'f1', z: -5600, w: .75, x: 460 }, { id: 'f2', z: -7800, w: .75, x: -200 }];
-PJ.forEach((k, i) => ST.push({ id: k, z: -12000 - i * 5200, w: 1.45, x: 0, proj: true }));
+// v21: one stop between the name and the work: «باختصار», three facts before the projects
+const ST = [{ id: 'intro', z: 0, w: 1 }, { id: 'f0', z: -3400, w: 1.1, x: 0 }];
+PJ.forEach((k, i) => ST.push({ id: k, z: -10600 - i * 5200, w: 1.45, x: 0, proj: true }));
 ST.push({ id: 'end', z: ST[ST.length - 1].z - 5200, w: 1 });
 ST.forEach(s => { s.x = s.x || 0; s.x0 = s.x; s.bg = s.proj ? projStyle(s.id).bg : (BG[s.id] || BG.f); s.ac = s.proj ? projStyle(s.id).ac : AMBER; });
 const TOTAL = ST.reduce((a, s) => a + s.w, 0);
@@ -191,6 +192,7 @@ drawCaps(); addEventListener('langchange', drawCaps);
 let down = null;
 view.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
 view.addEventListener('click', e => {
+  if (e.target.closest('.hud__p, .track, a, button')) return; // the text panels and their buttons are not screens
   if (gl) { // v19: the screens are in WebGL, so the click is a ray
     if (!glScr || (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 8)) return;
     const S = glScr.pick(e.clientX, e.clientY); if (S && window.openApp) openApp(S.k, S.vi, S.si); return;
@@ -237,7 +239,10 @@ function layout() {
     const x = mobile ? base.x * .8 : (base.x > 0 ? base.x * .42 : base.x * 1.08);
     o.position.set(base.st.x + dir * x, base.y, base.z); o.rotation.y = THREE.MathUtils.degToRad(base.ry * dir); });
   // the exit word and the field numbers sit where their camera looks
-  objs.forEach(({ o, el }) => { const id = el && el.dataset && el.dataset.obj; if (!id || id === 'name') return; const i = ST.findIndex(s => s.id === id); if (i >= 0) o.position.set(poses[i].l.x, poses[i].l.y, ST[i].z); });
+  objs.forEach(({ o, el }) => { const id = el && el.dataset && el.dataset.obj; if (!id || id === 'name') return; const i = ST.findIndex(s => s.id === id); if (i >= 0) o.position.set(poses[i].l.x, poses[i].l.y, ST[i].z);
+    // v21: the «باختصار» word sits on the empty side, clear of its facts (beside them on desktop, above them on phones)
+    if (id === 'f0') { const D = poses[i].p.z - poses[i].l.z, vh = 2 * D * TAN;
+      if (mobile) o.position.y += vh * .3; else o.position.x += (en() ? 1 : -1) * vh * (W / H) * .22; } });
   fitScreens();
 }
 // every screen and its caption lands inside the free part of the view at its stop: below the bar, above the station
@@ -830,7 +835,7 @@ function frame(t) {
 }
 
 /* ---------- station track ---------- */
-const TR = [['f0', 'الميدان', 'The field'], ...PJ.map(k => [k, P[k].ar, P[k].en]), ['end', 'التواصل', 'Contact']];
+const TR = [['f0', 'باختصار', 'In short'], ...PJ.map(k => [k, P[k].ar, P[k].en]), ['end', 'التواصل', 'Contact']];
 const drawTrack = () => {
   track.innerHTML = TR.map(([s, a, e], n) => `<button type="button" data-s="${s}" style="--cac:${ST.find(x => x.id === s).ac}"><span class="mono">${String(n).padStart(2, '0')}</span><b>${en() ? e : a}</b></button>`).join('');
   $$('button', track).forEach(b => b.setAttribute('aria-current', b.dataset.s === active || (b.dataset.s === 'f0' && /^f\d$/.test(active))));

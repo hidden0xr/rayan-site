@@ -449,6 +449,7 @@ const PAGES = [
   ['design', 'التصميم والحركة', 'palette', 'التصميم'],
   ['media', 'الصور', 'image'],
   ['links', 'الروابط والظهور', 'globe'],
+  ['companies', 'روابط الشركات', 'send'],
   ['history', 'النسخ المنشورة', 'clock'],
   ['settings', 'الإعدادات', 'gear'],
   ['files', 'الملفات (متقدم)', 'code']
@@ -456,7 +457,7 @@ const PAGES = [
 let cur = 'home';
 function buildChrome() {
   const nav = $('#sideNav'); nav.innerHTML = '';
-  PAGES.forEach(([k, t, ic], i) => { if (i === 4) nav.append(h('<div class="lbl">الموقع</div>')); if (i === 6) nav.append(h('<div class="lbl">النظام</div>')); const b = h(`<button data-p="${k}">${I(ic)}<span>${t}</span></button>`); b.onclick = () => go(k); nav.append(b); });
+  PAGES.forEach(([k, t, ic], i) => { if (i === 4) nav.append(h('<div class="lbl">الموقع</div>')); if (i === 7) nav.append(h('<div class="lbl">النظام</div>')); const b = h(`<button data-p="${k}">${I(ic)}<span>${t}</span></button>`); b.onclick = () => go(k); nav.append(b); });
   const tb = $('#tabbar'); tb.innerHTML = '';
   PAGES.slice(0, 4).forEach(([k, t, ic, short]) => { const b = h(`<button data-p="${k}">${I(ic)}<span>${short}</span></button>`); b.onclick = () => go(k); tb.append(b); });
   const more = h(`<button data-p="more">${I('more')}<span>المزيد</span></button>`); more.onclick = openMore; tb.append(more);
@@ -479,7 +480,7 @@ function go(k) {
   $$('#sideNav button, #tabbar button').forEach(b => b.setAttribute('aria-current', b.dataset.p === cur || (b.dataset.p === 'more' && PAGES.findIndex(p => p[0] === cur) >= 4)));
   $('#pgTitle').innerHTML = esc(pg[1]);
   const box = $('#pages'); box.innerHTML = ''; const page = h('<div class="page"></div>'); box.append(page);
-  ({ home: pHome, live: pLive, content: pContent, design: pDesign, media: pMedia, links: pLinks, history: pHistory, settings: pSettings, files: pFiles })[cur](page);
+  ({ home: pHome, live: pLive, content: pContent, design: pDesign, media: pMedia, links: pLinks, companies: pCompanies, history: pHistory, settings: pSettings, files: pFiles })[cur](page);
   scrollTo(0, 0);
   if (cur !== 'live') mountFrame($('#frame'));
 }
@@ -699,6 +700,59 @@ function pLinks(pg) {
   meta('meta[property="og:title"]', 'content', 'عنوان المشاركة (واتساب، X، لينكدإن)');
   meta('meta[property="og:description"]', 'content', 'وصف المشاركة', false, true);
   pg.append(s);
+}
+
+/* ----- company links (?for=) ----- */
+// One link per company Rayan writes to. The list is JSON in <script id="for-data"> inside the page, so it is published
+// with everything else. The site greets that team by name, shows the note and offers the chosen project. Name only.
+function pCompanies(pg) {
+  let el = $('#for-data', doc);
+  if (!el) { el = doc.createElement('script'); el.type = 'application/json'; el.id = 'for-data'; el.textContent = '[]'; doc.head.append(el); }
+  let list = []; try { list = JSON.parse(el.textContent || '[]'); } catch (e) { list = []; }
+  const save = () => { el.textContent = JSON.stringify(list).replace(/</g, '\\u003c'); touch(); };
+  const slugify = v => String(v || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  const projs = $$('.hud__p--proj', doc).map(p => [p.dataset.s, ($('.hud__t', p) || p).textContent.trim()]);
+  pg.append(h('<p class="mute" style="margin-top:0">لكل شركة تراسلها سوّ لها رابط خاص. الموقع يرحّب بفريقها باسمه، ويعرض رسالتك لهم، ويودّيهم للمشروع الأقرب لشغلهم. الاسم بس، بدون شعار. الرابط يشتغل بعد ما تنشر.</p>'));
+  const box = h('<div></div>'); pg.append(box);
+  const draw = () => {
+    box.innerHTML = '';
+    if (!list.length) box.append(h('<div class="card mute">ما فيه روابط للحين. اضغط «شركة جديدة».</div>'));
+    list.forEach((f, i) => {
+      const c = h(`<div class="card" style="margin-bottom:12px">
+        <div class="row" style="margin-bottom:10px"><b style="font-weight:600" class="nm"></b><span class="sp"></span><span class="pill lk" dir="ltr"></span></div>
+        <label class="f"><span class="lang">AR</span> اسم الشركة</label><input type="text" data-k="name">
+        <label class="f"><span class="lang">EN</span> Company name</label><input type="text" dir="ltr" data-k="name_en">
+        <label class="f">الرابط المختصر (حروف إنجليزية وأرقام)</label><input type="text" dir="ltr" data-k="slug">
+        <label class="f"><span class="lang">AR</span> رسالتك لهم (سطرين يكفون)</label><textarea rows="3" data-k="note"></textarea>
+        <label class="f"><span class="lang">EN</span> Your note</label><textarea rows="3" dir="ltr" data-k="note_en"></textarea>
+        <label class="f">المشروع اللي يبدأون منه</label><select data-k="project" style="width:100%;background:var(--bg);border:1px solid var(--line2);border-radius:var(--r2);padding:10px 12px"><option value="">بدون</option></select>
+        <div class="row" style="margin-top:14px;flex-wrap:wrap;gap:8px"><button class="btn sm" data-a="copy">${I('copy')}انسخ الرابط</button><button class="btn sm" data-a="open">${I('ext')}افتحه</button><span class="sp"></span><button class="btn sm bad" data-a="del">${I('trash')}احذف</button></div>
+      </div>`);
+      const sel = $('select', c); projs.forEach(([k, t]) => { const oo = document.createElement('option'); oo.value = k; oo.textContent = t; sel.append(oo); });
+      const url = () => location.origin + '/?for=' + encodeURIComponent(f.slug || '');
+      const head = () => { $('.nm', c).textContent = f.name || f.name_en || 'شركة بدون اسم'; $('.lk', c).textContent = '?for=' + (f.slug || '…');
+        const dup = f.slug && list.some((x, j) => j !== i && x.slug === f.slug); $('.lk', c).style.color = dup || !f.slug ? 'var(--bad, #e5484d)' : ''; $('.lk', c).title = dup ? 'هذا الرابط مستخدم لشركة ثانية' : ''; };
+      $$('[data-k]', c).forEach(inp => { const k = inp.dataset.k; inp.value = f[k] || '';
+        inp.oninput = inp.onchange = () => {
+          let v = inp.value;
+          if (k === 'slug') { v = slugify(v); if (inp.value !== v && inp.onchange === inp.oninput && document.activeElement !== inp) inp.value = v; }
+          if (k === 'name_en' && (!f.slug || f.slug === slugify(f.name_en))) { f.slug = slugify(v); $('[data-k=slug]', c).value = f.slug; }
+          f[k] = k === 'slug' ? v : v; head(); save(); };
+      });
+      $('[data-k=slug]', c).onblur = e => { e.target.value = f.slug = slugify(e.target.value); head(); save(); };
+      head();
+      c.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+        if (a === 'copy') { if (!f.slug) return toast('اكتب الرابط المختصر أول', 'bad'); navigator.clipboard && navigator.clipboard.writeText(url()); toast('نسخت الرابط. يشتغل بعد النشر'); }
+        if (a === 'open') { if (!f.slug) return toast('اكتب الرابط المختصر أول', 'bad'); window.open(url(), '_blank', 'noopener'); }
+        if (a === 'del') { if (!confirm('تحذف رابط ' + (f.name || f.slug || 'هذي الشركة') + '؟ أي أحد عنده الرابط بيشوف الموقع العادي.')) return; list.splice(i, 1); save(); draw(); }
+      };
+      box.append(c);
+    });
+  };
+  draw();
+  const add = h(`<button class="btn" style="margin-top:4px">${I('plus')}شركة جديدة</button>`);
+  add.onclick = () => { list.push({ slug: '', name: '', name_en: '', note: '', note_en: '', project: projs[0] ? projs[0][0] : '' }); save(); draw(); const last = box.lastElementChild; last && last.scrollIntoView({ behavior: 'smooth', block: 'start' }); last && $('input', last).focus(); };
+  pg.append(add);
 }
 
 /* ----- history ----- */
