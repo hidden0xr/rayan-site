@@ -26,7 +26,7 @@ const panels = Object.fromEntries($$('.hud__p', hud).map(p => [p.dataset.s, p]))
 const SHOTS = {
   hom:    [['wifada-dash', 'desk', 0, 0, 0, 0, 0, 0], ['wifada-screen', 'desk', 1350, 560, -1000, -22, 0, 1], ['wifada-live', 'desk', -1400, -520, -800, 20, 0, 9],
            ['wifada-insp', 'phone', 880, -420, 420, -14, 1, 1], ['wifada-guide', 'phone', -940, 420, 260, 16, 2, 0]],
-  pjp:    [['pjp-op', 'desk', 0, 0, 0, 0, 1, 0], ['pjp-portal', 'phone', 980, 120, 380, -16, 0, 0], ['pjp-time', 'phone', -1020, -200, 300, 18, 0, 3],
+  pjp:    [['pjp-op', 'desk', 0, 0, 0, 0, 1, 0], ['pjp-portal', 'phone', 980, 300, 380, -16, 0, 0], ['pjp-time', 'phone', -1020, -200, 300, 18, 0, 3],
            ['pjp-field', 'desk', -300, 760, -1300, 6, 1, 5]],
   cmp:    [['cmp-main', 'desk', 0, 0, 0, 0, 0, 0], ['cmp-low', 'desk', 1250, -560, -900, -20, 0, 0]],
   raqeeb: [['raq-main', 'desk', 0, 0, 0, 0, 0, 0], ['raq-low', 'crop', -1150, -520, 420, 16, 0, 0]],
@@ -405,7 +405,10 @@ const setPortal = (o, sc, ac) => {
 
 /* ---------- v18: the main screen comes alive when the camera stops at a project ---------- */
 const w3d = $('#w3d');
-const LIVE = !RM && CFG.live !== false && matchMedia('(pointer: fine) and (min-width: 1000px)').matches;
+// a real mouse on a big screen only: phones and tablets (also in "desktop site" mode) keep the still screenshot,
+// because an iframe inside a 3D transform is not reliably painted by their compositors
+const TOUCH = navigator.maxTouchPoints > 0 || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+const LIVE = !RM && CFG.live !== false && !TOUCH && matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1000px)').matches;
 const mains = {}; (gl ? panels3.filter(S => !S.pn) : screens).forEach(b => { const k = gl ? b.k : b.dataset.k; if (!mains[k]) mains[k] = b; });
 let live = null, liveT = 0;
 const ids = b => gl ? b : { k: b.dataset.k, vi: +b.dataset.vi, si: +b.dataset.si };
@@ -413,6 +416,22 @@ const liveSrc = b => {
   const { k, vi, si } = ids(b), v = P[k] && P[k].views[vi], sc = v && v.s[si];
   if (!sc || v.dev !== 'desk') return '';
   const [f, h] = sc[0].split('#'); return v.base + f + '.html' + (h ? '#' + h : '');
+};
+const appDrawn = f => { // same-origin snapshot: has the page laid out real content?
+  try { const d = f.contentDocument, bd = d && d.body; return !!bd && d.readyState !== 'loading' && bd.children.length > 0 && bd.scrollHeight > 100; }
+  catch (e) { return true; }
+};
+const v3 = new THREE.Vector3();
+const placed = (S, el) => { // does the CSS3D copy cover the WebGL screen on the page?
+  const r = el.getBoundingClientRect(), vr = view.getBoundingClientRect(); if (r.width < 40 || r.height < 30) return false;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; S.o.updateMatrixWorld();
+  for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    v3.set(sx * S.w / 2, sy * S.h / 2, 0).applyMatrix4(S.o.matrixWorld).project(cam);
+    const px = vr.left + (v3.x + 1) / 2 * vr.width, py = vr.top + (1 - v3.y) / 2 * vr.height;
+    x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+  }
+  const tol = Math.max(24, (x1 - x0) * .08);
+  return Math.abs(r.left - x0) < tol && Math.abs(r.right - x1) < tol && Math.abs(r.top - y0) < tol && Math.abs(r.bottom - y1) < tol;
 };
 const dropLive = () => {
   if (!live) return; const { b, f, o } = live; live = null;
@@ -425,10 +444,17 @@ const goLive = id => {
   dropLive(); const src = liveSrc(b); if (!src) return;
   const f = document.createElement('iframe');
   f.className = 'scr__live'; f.tabIndex = -1; f.title = ''; f.setAttribute('aria-hidden', 'true');
-  f.addEventListener('load', () => setTimeout(() => { if (live && live.f === f) { f.classList.add('on'); if (gl) { b.live = true; w3d.classList.add('is-under'); glScr.fade(b, true); } else b.classList.add('is-live'); } }, 450), { once: true });
+  // the WebGL screen only opens its window once the app has drawn something and its DOM copy sits where the screen is;
+  // otherwise the still screenshot stays (never a dark hole)
+  const reveal = () => { if (!(live && live.f === f)) return; if (live.o) live.o.element.style.visibility = ''; f.classList.add('on'); if (gl) { b.live = true; w3d.classList.add('is-under'); glScr.fade(b, true); } else b.classList.add('is-live'); };
+  const check = (n = 0) => { if (!(live && live.f === f)) return;
+    if (appDrawn(f) && (!gl || placed(b, live.o.element))) return reveal();
+    if (n < 12) setTimeout(() => check(n + 1), 250); else dropLive(); };
+  f.addEventListener('load', () => setTimeout(check, 450), { once: true });
   let o = null;
   if (gl) { // the app sits exactly over its WebGL screen; only this one element is DOM in 3D
-    const wrap = document.createElement('div'); wrap.className = 'scr-live'; wrap.style.cssText = `width:${b.w}px;height:${b.h}px`;
+    const wrap = document.createElement('div'); wrap.className = 'scr-live';
+    wrap.style.cssText = `width:${b.w}px;height:${b.h}px;background:#fff url("${FILE(`img/shots/${b.img}.webp`)}") center top/cover no-repeat;visibility:hidden`; // the screenshot under the app; shown only once verified
     wrap.appendChild(f); o = new CSS3DObject(wrap); o.position.copy(b.o.position); o.rotation.copy(b.o.rotation); cssScene.add(o);
   } else b.querySelector('.scr__in').appendChild(f);
   // the app is parsed once the browser is idle, not in the frames that land the camera
@@ -493,7 +519,7 @@ const glScr = gl ? (() => {
   };
   const col = (v, a = 1) => { const k = new THREE.Color(v).convertLinearToSRGB(); return [k.r * a, k.g * a, k.b * a, a]; }; // premultiplied sRGB (THREE.Color stores linear)
   const BG = { desk: col('#090b10'), crop: col('#090b10'), phone: col('#0b0d13') }, PIN = col('#ffffff', .07), RING0 = col('#ffffff', .08);
-  const LBL0 = col('#eef1f4', .72), LBL1 = col('#ffffff');
+  const LBL0 = col('#eef1f4', .72), LBL1 = col('#ffffff'), CAPBG = col('#05070d', .74);
   const mixv = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);
 
   // ---- images: fetched and decoded off the main thread, uploaded one per frame ----
@@ -554,6 +580,10 @@ const glScr = gl ? (() => {
       const [cv, x] = plate(w, h); ink(x, b, b.offsetLeft, b.offsetTop, '#f00'); ink(x, sp, sp.offsetLeft, sp.offsetTop, '#0f0'); ink(x, tg, tg.offsetLeft, tg.offsetTop, '#00f');
       // the label's box, in the screen's own space (centre origin, y up)
       S.cap = { t: tex(cv, cv.width, cv.height), x: cap.offsetLeft + w / 2 - S.w / 2, y: -(cap.offsetTop + h / 2 - S.h / 2), w, h };
+      // a dark plate behind the label, so it stays legible when another screen sits behind it; without the LIVE tag
+      // it hugs the number and the name only
+      const box = els => { const l = Math.min(...els.map(e => e.offsetLeft)), r = Math.max(...els.map(e => e.offsetLeft + e.offsetWidth)); return { x: cap.offsetLeft + (l + r) / 2 - S.w / 2, w: r - l }; };
+      S.cap.p0 = box([b, sp]); S.cap.p1 = box([b, sp, tg]);
     }
     probe.innerHTML = ''; dirty = true;
   };
@@ -645,6 +675,9 @@ const glScr = gl ? (() => {
         c.blendFunc(c.ONE, c.ONE_MINUS_SRC_ALPHA);
       }
       if (S.cap) { // the label: number in the accent, text 72% → white on hover, LIVE pulsing
+        const pl = S.live ? S.cap.p1 : S.cap.p0, ph = S.cap.h / 2 + 14;
+        c.uniform4fv(U.uC, CAPBG); c.uniform1f(U.uR, ph); c.uniform4f(U.uIn, 0, 0, 0, 0);
+        quad(1, { ox: pl.x, oy: S.cap.y, qx: pl.w / 2 + 30, qy: ph + 2, hx: pl.w / 2 + 28, hy: ph, a });
         c.bindTexture(c.TEXTURE_2D, S.cap.t); c.uniform1f(U.uBias, -.5);
         c.uniform4fv(U.uC, AC); c.uniform4fv(U.uC2, mixv(LBL0, LBL1, hc)); // colour transitions run in premultiplied space
         c.uniform4fv(U.uC3, S.live ? AC.map(v => v * pulse) : [0, 0, 0, 0]);
