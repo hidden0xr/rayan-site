@@ -10,6 +10,9 @@ import { CSS3DRenderer, CSS3DObject } from './vendor/CSS3DRenderer.js';
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const html = document.documentElement;
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// v23: light mode for weak devices (set in site.js, or below when the frames are too slow)
+let LITE = html.classList.contains('lite');
+addEventListener('perf:lite', () => { LITE = true; dirty = true; });
 const en = () => html.lang === 'en';
 const P = window.PROJECTS || {};
 // v21: what the owner can tune from the admin panel (js/config.js); every default is the look as designed
@@ -92,7 +95,7 @@ let gl = null, uni = null, nameCloud = null;
       { // dust (same draws from Math.random, in the same order, as before)
         const n = Math.round((innerWidth < 760 ? 2600 : 6000) * Math.min(3, Math.max(0, num(CFG.dust, 1)))), pos = new Float32Array(n * 3), s = new Float32Array(n);
         for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - .5) * 14000; pos[i * 3 + 1] = (Math.random() - .5) * 7000; pos[i * 3 + 2] = zMin + Math.random() * (zMax - zMin); s[i] = Math.random(); }
-        clouds.push(cloud(pos, s, 7, .55));
+        const d = cloud(pos, s, 7, .55); d.half = n >> 1; clouds.push(d);
       }
       { // the ground: a grid of lights, like a city seen from above at night
         const step = innerWidth < 760 ? 420 : 300, pts = [], s = [];
@@ -120,7 +123,8 @@ let gl = null, uni = null, nameCloud = null;
           if (calm > 3 || document.hidden) { tl = 0; ta = tn = 0; return; }
           if (tl) { const d = t - tl; if (d < 100) { ta += d; tn++; } }
           tl = t;
-          if (tn >= 90) { if (ta / tn > 24 && PR > 1) { PR = Math.max(1, PR - .25); gl.PR = PR; gl.setSize(cw, ch); dirty = true; } ta = tn = 0; }
+          if (tn >= 45 && ta / tn > 40 && !LITE) { PR = 1; gl.PR = PR; gl.setSize(cw, ch); dirty = true; if (window.__perfLite) window.__perfLite('frames'); ta = tn = 0; } // v23: far too slow: straight to the lightest settings
+          if (tn >= 90) { if (ta / tn > 24 && PR > 1) { PR = Math.max(1, PR - .25); gl.PR = PR; gl.setSize(cw, ch); dirty = true; } else if (ta / tn > 28 && !LITE && window.__perfLite) window.__perfLite('frames'); ta = tn = 0; }
         },
         setSize(w, h) { cw = w; ch = h; cv.width = Math.floor(w * PR); cv.height = Math.floor(h * PR); vw = Math.round(w * PR); vh = Math.round(h * PR); }, // viewport rounds like three.js
         setTarget(k, arr) { c.bindBuffer(c.ARRAY_BUFFER, k.tb); c.bufferSubData(c.ARRAY_BUFFER, 0, arr); c.bindBuffer(c.ARRAY_BUFFER, null); },
@@ -134,7 +138,7 @@ let gl = null, uni = null, nameCloud = null;
           m16.set(camera.matrixWorldInverse.elements); p16.set(camera.projectionMatrix.elements);
           c.uniformMatrix4fv(u.mv, false, m16); c.uniformMatrix4fv(u.pr, false, p16);
           c.uniform1f(u.uPR, PR); c.uniform1f(u.uT, uni.uT.value); c.uniform1f(u.uV, uni.uV.value); c.uniform3f(u.uC, color.r, color.g, color.b);
-          for (const k of clouds) { c.uniform1f(u.uSize, k.size); c.uniform1f(u.uA, k.alpha); c.uniform1f(u.uForm, k.form); c.bindVertexArray(k.vao); c.drawArrays(c.POINTS, 0, k.n); }
+          for (const k of clouds) { c.uniform1f(u.uSize, k.size); c.uniform1f(u.uA, k.alpha); c.uniform1f(u.uForm, k.form); c.bindVertexArray(k.vao); c.drawArrays(c.POINTS, 0, LITE && k.half ? k.half : k.n); }
           c.bindVertexArray(null);
           if (gl.after) gl.after(camera);
         }
@@ -455,14 +459,14 @@ const ringImg = ac => {
   return (ringCv[ac] = cv);
 };
 if (portalI && !RM) { const first = ringImg(ST.find(s => s.proj).ac); portalI.replaceWith(first); portalI = first; ringAcInit = ST.find(s => s.proj).ac;
-  addEventListener('load', () => { const todo = [...new Set(ST.map(s => s.ac).filter(Boolean))]; const step = d => { const ac = todo.shift(); if (!ac) return; ringImg(ac); (window.requestIdleCallback || setTimeout)(step, { timeout: 3000 }); }; step(); }); }
+  addEventListener('load', () => { const todo = [...new Set(ST.map(s => s.ac).filter(Boolean))]; const step = d => { if (LITE) return; /* v23: light mode has no light gate, so no rings to draw */ const ac = todo.shift(); if (!ac) return; ringImg(ac); (window.requestIdleCallback || setTimeout)(step, { timeout: 3000 }); }; step(); }); }
 let ringAc = ringAcInit;
 let lastPortal = '';
 const setPortal = (o, sc, ac) => {
   if (!portalI) return;
   const key = o ? o.toFixed(3) + '|' + sc.toFixed(3) + '|' + ac : '';
   if (key === lastPortal) return; lastPortal = key;
-  portalI.style.opacity = o;
+  portalI.style.opacity = o; portalI.style.visibility = o ? '' : 'hidden';
   if (o) { if (ac !== ringAc) { ringAc = ac; const n = ringImg(ac); n.style.opacity = o; portalI.replaceWith(n); portalI = n; } portalI.style.transform = `scale(${sc.toFixed(4)})`; }
 };
 
@@ -591,7 +595,9 @@ const glScr = gl ? (() => {
   const decode = async url => {
     const blob = await (await fetch(url)).blob();
     if (window.createImageBitmap) {
-      try { return await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'default' }); } catch (e) { /* fall through */ }
+      try { const bm = await createImageBitmap(blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'default' });
+        if (!LITE || bm.width < 700) return bm; // v23: light mode uploads big screens at half size (4x less to copy)
+        const sm = await createImageBitmap(bm, { resizeWidth: bm.width >> 1, resizeHeight: bm.height >> 1, resizeQuality: 'medium', premultiplyAlpha: 'none' }); bm.close(); return sm; } catch (e) { /* fall through */ }
     }
     const im = new Image(); im.src = URL.createObjectURL(blob); await im.decode(); return im;
   };
@@ -760,7 +766,7 @@ const setAc = v => { if (v === lastAc) return; lastAc = v; view.style.setPropert
 function frame(t) {
   requestAnimationFrame(frame);
   const wt = wTop - scrollY;
-  if (wt + wH < 0 || wt > innerHeight || html.classList.contains('has-full')) return;
+  if (wt + wH < 0 || wt > innerHeight || html.classList.contains('has-full') || html.classList.contains('has-case')) return; // v23: a case file covers the whole screen
   if (gl && gl.tune) gl.tune(t, calm);
   target = progress();
   if (nameCloud && formReady) {
@@ -778,7 +784,7 @@ function frame(t) {
   if (uni && !RM) { const v = clamp(Math.abs(target - cur) * TOTAL / .35) * Math.max(0, num(CFG.warp, 1)); uni.uV.value += (v - uni.uV.value) * .08; if (uni.uV.value < .002) uni.uV.value = 0; else dirty = true; }
   cur += (target - cur) * (RM ? 1 : clamp(num(CFG.ease, .09), .02, .5));
   mx += (tmx - mx) * 0.05; my += (tmy - my) * 0.05;
-  if (calm > 3) { if (gl && calm % 2 === 0) { uni.uT.value = t / 1000; gl.render(cam); } return; }
+  if (calm > 3) { if (gl && calm % 2 === 0 && !LITE) { uni.uT.value = t / 1000; gl.render(cam); } return; }
 
   const x = cur * TOTAL;
   let i = ST.length - 1; while (i > 0 && ST[i].c > x) i--;
@@ -792,7 +798,7 @@ function frame(t) {
     colA.set(ST[i - 1].bg); colB.set(ST[i].bg); col.copy(colA).lerp(colB, k);
     setActive(k < .35 ? ST[i - 1].id : k > .8 ? ST[i].id : '');
     setAc(k < .5 ? ST[i - 1].ac : ST[i].ac);
-    if (!RM && CFG.portal !== false) setPortal(Math.pow(Math.sin(Math.PI * k), .8) * .85, .04 + Math.pow(k, 2.2) * 1.35, ST[i].ac);
+    if (!RM && CFG.portal !== false && !LITE) setPortal(Math.pow(Math.sin(Math.PI * k), .8) * .85, .04 + Math.pow(k, 2.2) * 1.35, ST[i].ac);
   } else {
     const h = i > 0 ? (u - TRAVEL) / (1 - TRAVEL) : u;
     ({ p, l } = dolly(poses[i], h)); col.set(ST[i].bg);

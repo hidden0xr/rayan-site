@@ -1030,3 +1030,17 @@ html.has-modal{overflow:hidden}
   .cs .kpis li:nth-child(odd){padding-inline-start:0}
 }
 @media (prefers-reduced-motion:reduce){.dossier.cs[open]{animation:none}.cs__btn--main{transition:none}}
+
+/* v23 light mode (weak devices only, see site.js): same layout and words; the costly effects step down */
+html.lite .nav.is-solid{-webkit-backdrop-filter:none;backdrop-filter:none}
+html.lite .nav.is-solid:not(.is-light){background:rgba(10,15,28,.97)}
+html.lite .nav.is-light{background:rgba(238,241,244,.98)}
+html.lite .cs .dossier__h{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--cbg)}
+html.lite .hud__scroll i,html.lite .scr.is-live .scr__cap::after{animation:none}
+html.lite .cs .study > *,html.lite .cs__end{animation:none}
+html.lite .portal{display:none}
+html.lite .dossier.cs[open]{animation-duration:.25s}
+html.fwait .hud__p--intro.is-on{visibility:hidden}
+/* v23: a case file opens without laying out its whole length at once; sections further down are styled and laid out
+   as they come near the screen (same look; the browser remembers each one's size once it has been shown) */
+.cs .study > section:not(.cs__gal):not(.ba){content-visibility:auto;contain-intrinsic-size:auto 640px}
