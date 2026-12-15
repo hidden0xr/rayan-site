@@ -46,12 +46,16 @@ async function current() {
   try { return JSON.parse(await store.get(v[0].url)); } catch (e) { return null; }
 }
 const baseSource = () => fs.readFileSync(path.join(process.cwd(), '_site.html'), 'utf8');
+// A code deploy stamps _site.html with x-base-ts. A stored version older than that stamp was edited from an older page,
+// so the deployed page wins; anything published from the studio afterwards wins again.
+const baseTs = () => +((baseSource().match(/<meta name="x-base-ts" content="(\d+)"/) || [])[1] || 0);
+const effective = m => (m && m.ts > baseTs() ? m : null);
 
 // ---------- render: the clean source, with every overridden file pointed at its stored copy ----------
 const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const cssFix = css => String(css).replace(/url\(\s*(['"]?)\.\.\//g, 'url($1/').replace(/<\/style/gi, '<\\/style');
 function render(m) {
-  let html = m ? m.source : baseSource();
+  let html = effective(m) ? m.source : baseSource();
   const files = (m && m.files) || {};
   // Changed stylesheets are inlined, so their relative url(../fonts/..) still resolve against this site, not the storage host.
   for (const [p, css] of Object.entries((m && m.inline) || {})) {
@@ -109,4 +113,4 @@ const readBody = req => new Promise((ok, no) => {
   req.on('error', no);
 });
 
-module.exports = { cssFix, store, versions, current, render, baseSource, passwordCheck, passwordSet, sign, tokenOk, send, readBody, vKey };
+module.exports = { effective, cssFix, store, versions, current, render, baseSource, passwordCheck, passwordSet, sign, tokenOk, send, readBody, vKey };
