@@ -1,13 +1,17 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
+<link rel="canonical" href="https://rayan-filfilan.vercel.app/">
+<link rel="alternate" hreflang="ar" href="https://rayan-filfilan.vercel.app/?lang=ar">
+<link rel="alternate" hreflang="en" href="https://rayan-filfilan.vercel.app/?lang=en">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfilePage","mainEntity":{"@type":"Person","name":"Rayan Filfilan","alternateName":"ريان فلفلان","url":"https://rayan-filfilan.vercel.app/","sameAs":["https://www.linkedin.com/in/rfilfilan/","https://github.com/hidden0xr"]}}</script>
 <meta charset="utf-8">
 <meta name="x-base-ts" content="1797316972860">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ريان فلفلان: أبني المنتج من الفكرة للنشر</title>
+<title>ريان فلفلان – تطوير تطبيقات الويب والمنتجات الرقمية في مكة</title>
 <meta name="claude:search" content="A bilingual Arabic and English personal portfolio of a computer science student, built as a scroll-driven 3D flight: the real screens of five projects float in space, the camera flies from project to project, and any screen opens live in full screen. Case files, a search over every screen, then a timeline and contact.">
 <meta name="description" content="ريان فلفلان، طالب علوم حاسب في جامعة أم القرى بمكة. يبني تطبيقات ويب تساعد فرق التشغيل تتابع المهام والبلاغات من أول ملاحظة لين تنقفل. كل مشروع هنا نموذج يشتغل وتقدر تجربه.">
-<meta name="x-title-en" content="Rayan Filfilan: from idea to shipped product">
+<meta name="x-title-en" content="Rayan Filfilan – Web Applications and Digital Products in Makkah">
 <meta name="x-description-en" content="Rayan Filfilan, Computer Science student at Umm Al-Qura University, Makkah. He builds web apps that help operations teams follow tasks and reports from the first note to closure. Every project here is a working model you can try.">
 <meta name="theme-color" content="#0a0f1c">
 <meta property="og:title" content="ريان فلفلان: أبني المنتج من الفكرة للنشر">
@@ -17,24 +21,26 @@
 <link rel="preload" href="fonts/ibm-plex-sans-arabic-400-arabic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/site.css">
 <link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/portfolio-next.css">
 <script type="application/json" id="for-data">[]</script>
 <script src="js/config.js"></script>
 <link rel="modulepreload" href="js/world.min.js">
+<noscript><style>.project-index .case-title{pointer-events:none;text-decoration:none}</style></noscript>
 </head>
 <body>
-<a class="skip" href="#work" data-en="Skip to work">تخطَّ إلى الأعمال</a>
+<a class="skip" href="#projects" data-en="Skip to projects">تخطَّ إلى المشاريع</a>
 
 <header class="nav" id="nav">
-  <a class="nav__id" href="#work" aria-label="ريان فلفلان، أعلى الصفحة">
+  <a class="nav__id" href="#work" data-en-label="Rayan Filfilan, top of page" aria-label="ريان فلفلان، أعلى الصفحة">
     <svg viewBox="0 0 16 16" aria-hidden="true"><g fill="currentColor"><rect x="3" y="3" width="2" height="10"/><rect x="5" y="3" width="5" height="2"/><rect x="10" y="5" width="2" height="2"/><rect x="5" y="7" width="5" height="2"/><rect x="8" y="9" width="2" height="2"/><rect x="10" y="11" width="2" height="2"/></g><rect x="12" y="11" width="2" height="2" fill="#ffae3b"/></svg>
     <span data-en="Rayan Filfilan">ريان فلفلان</span>
   </a>
-  <nav class="nav__links" aria-label="الأقسام">
-    <a href="#work" data-en="Work">الأعمال</a>
+  <nav class="nav__links" data-en-label="Sections" aria-label="الأقسام">
+    <a href="#projects" data-en="Projects">الأعمال</a>
     <a href="#path" data-en="Path">المسار</a>
   </nav>
   <button class="nav__k" id="cmdkBtn" type="button" aria-label="ابحث في الشاشات" data-en-label="Search the screens"><span data-en="Screens">الشاشات</span><kbd>⌘K</kbd></button>
-  <button class="nav__lang" id="langBtn" type="button" lang="en" aria-label="Read in English">EN</button>
+  <a href="#projects" class="project-menu" data-en="Work">المشاريع</a><button class="nav__lang" id="langBtn" type="button" lang="en" aria-label="Read in English">EN</button>
   <a class="btn btn--amber nav__cta" href="#contact" data-en="Get in touch">تواصل معي</a>
 </header>
 
@@ -58,18 +64,18 @@
     <div class="hud" id="hud">
       <div class="hud__p hud__p--intro is-on" data-s="intro">
         <div class="for" id="for" hidden></div>
-        <p class="hud__kick mono" data-en="Idea · interface · server · shipped">فكرة · واجهة · خادم · نشر</p>
-        <p class="hud__line" data-en="I design and build complete digital products: the interface, the server and the data. Then I ship them, so people actually use them.">أصمّم وأبني منتجات رقمية كاملة: الواجهة والخادم والبيانات، وأنشرها عشان الناس تستخدمها فعلًا.</p>
-        <p class="hud__meta" data-en="Computer Science student at Umm Al-Qura University, Makkah. &lt;b&gt;Open to roles and collaboration&lt;/b&gt;">طالب علوم حاسب في جامعة أم القرى، مكة. <b>متاح للعمل والتعاون</b></p>
+        <p class="world-fallback-title" data-en="Rayan Filfilan">ريان فلفلان</p><p class="hud__kick mono" data-en="From field operations to software">من تجربة ميدانية إلى منتج</p>
+        <p class="hud__line" data-en="I build web apps that show teams who’s responsible for the next step. After Hajj, I built Wifada to follow up on accommodation inspections.">أبني تطبيقات ويب توضّح للفريق مين يتولّى الخطوة الجاية. بعد موسم الحج بنيت وِفادة لمتابعة ملاحظات فحص المساكن حتى إغلاقها.</p>
+        <p class="hud__meta" data-en="I study Computer Science at Umm Al-Qura University in Makkah. Open to on-site co-op and product collaboration.">أدرس علوم الحاسب في جامعة أم القرى بمكة. متاح للتدريب التعاوني الحضوري والتعاون في تطوير المنتجات.</p>
         <p class="hud__scroll mono"><i aria-hidden="true"></i><span data-en="Scroll to fly in">انزل عشان تدخل</span></p>
       </div>
       <div class="hud__p hud__p--brief" data-s="f0"><dl class="brief">
-<div><dt data-en="Builds">يبني</dt><dd data-en="Built Wifada and Guest Journey solo, from idea to deployment. Five products open and run right here.">بنى وِفادة ومسار الضيف لحاله، من الفكرة للنشر. خمسة منتجات تنفتح وتشتغل هنا.</dd></div>
+<div><dt data-en="Builds">يبني</dt><dd data-en="Built Wifada and Guest Journey solo, from idea to deployment. Explore five demos with synthetic data.">بنى وِفادة ومسار الضيف لحاله، من الفكرة للنشر. خمسة عروض ببيانات تجريبية.</dd></div>
 <div><dt data-en="Leads">يقود</dt><dd data-en="Worked customer service in Hajj 1447 AH, then built the tool that was missing. EcoTwin team lead at Geohackathon.">اشتغل في خدمة العملاء بحج 1447هـ، وبعد الموسم بنى الأداة اللي كانت ناقصة. قائد فريق EcoTwin في جيوهاكثون.</dd></div>
 <div><dt data-en="Studies">يدرس</dt><dd data-en="Computer Science at Umm Al-Qura University, Makkah. Expected graduation 2028.">علوم حاسب في جامعة أم القرى، مكة. التخرج المتوقع 2028.</dd></div>
 </dl><div class="brief__acts"><button type="button" class="act act--main" data-goto="hom" data-en="See the work">شوف الشغل</button><a class="act" href="#path" data-en="Path and certificates">المسار والشهادات</a></div></div>
       <div class="hud__p hud__p--proj" data-s="hom" style="--cbg:#0b1417;--cac:#7fd0df;--cfill:#136a7c;--cfill-ink:#fff;--cline:#e9a65a">
-      <p class="hud__n mono"><b>01</b> / 05 · <span data-en="Field operations">عمليات ميدانية</span></p>
+      <p class="hud__n mono"><b>01</b> / 05 · <span data-en="Independent demo with synthetic data">تطبيق مستقل ببيانات اصطناعية</span></p>
       <h2 class="hud__t" data-en="Wifada">وِفادة</h2>
       <p class="hud__copy" data-en="Operations for pilgrim hospitality centers: hotels assigned to inspectors, the inspection on the phone signed by the housing officer, and buses followed from Makkah to the camps in Mina. Every note has an owner and a deadline, and it only closes with proof.">تشغيل مراكز ضيافة الحجاج: توزيع الفنادق على المفتشين، كشف على الجوال بتوقيع مسؤول السكن، ومتابعة الباصات من مكة لمخيمات منى. كل ملاحظة لها مسؤول ومهلة، وما تنقفل إلا بدليل.</p>
       <dl class="facts hud__facts">
@@ -85,7 +91,7 @@
       <p class="hud__try" data-en="These are the app's own screens with synthetic data. Switch role, open an inspection, and try the signature.">هذي شاشات التطبيق نفسه ببيانات اصطناعية. بدّل الدور، افتح فحص، وجرّب التوقيع.</p>
     </div>
     <div class="hud__p hud__p--proj" data-s="pjp" style="--cbg:#20170f;--cac:#d6a75a">
-      <p class="hud__n mono"><b>02</b> / 05 · <span data-en="Pilgrim portal">بوابة الحاج</span></p>
+      <p class="hud__n mono"><b>02</b> / 05 · <span data-en="Independent direct Hajj portal demo">بوابة مستقلة للحج المباشر</span></p>
       <h2 class="hud__t" data-en="Guest Journey">مسار الضيف</h2>
       <p class="hud__copy" data-en="A portal on the pilgrim's phone and a board for the operations team. The pilgrim sees hotel, bus and documents in one place and asks for help; the team picks up the request and follows it until it is closed.">بوابة على جوال الحاج ولوحة لفريق التشغيل. الحاج يشوف فندقه وباصه ومستنداته في مكان واحد ويطلب المساعدة، والفريق يستلم الطلب ويتابعه لين ينقفل.</p>
       <dl class="facts hud__facts">
@@ -101,7 +107,7 @@
       <p class="hud__try" data-en="Start as the pilgrim on the phone, then switch to the team and see the same requests from the other side.">ابدأ كحاج على الجوال، بعدين بدّل لفريق التشغيل وشوف نفس الطلبات من الجهة الثانية.</p>
     </div>
     <div class="hud__p hud__p--proj" data-s="cmp" style="--cbg:#121733;--cac:#7f9bff">
-      <p class="hud__n mono"><b>03</b> / 05 · <span data-en="Dashboard">لوحة بيانات</span></p>
+      <p class="hud__n mono"><b>03</b> / 05 · <span data-en="Interactive dashboard with synthetic data">لوحة تفاعلية ببيانات مصطنعة</span></p>
       <h2 class="hud__t" data-en="Complaints">تحليلات الشكاوى</h2>
       <p class="hud__copy" data-en="A dashboard that sorts customer complaints by city, type and status, and shows where responses are slowest and which issues keep coming back.">لوحة ترتّب شكاوى العملاء حسب المدينة والنوع والحالة، وتبيّن وين الرد أبطأ وأي مشكلة تتكرر.</p>
       <dl class="facts hud__facts">
@@ -117,7 +123,7 @@
       <p class="hud__try" data-en="This is the actual app, built from its code, running in demo mode. Filter by city, open a complaint, switch to Arabic, or export.">هذا التطبيق نفسه، مبني من كوده، ويشتغل بوضع العرض. فلتر حسب المدينة، افتح شكوى، بدّل للعربي، أو صدّر.</p>
     </div>
     <div class="hud__p hud__p--proj" data-s="raqeeb" style="--cbg:#0a0e13;--cac:#58a6ff">
-      <p class="hud__n mono"><b>04</b> / 05 · <span data-en="Machine telemetry">مراقبة آلات</span></p>
+      <p class="hud__n mono"><b>04</b> / 05 · <span data-en="Rebuilt browser simulation">محاكاة معاد بناؤها في المتصفح</span></p>
       <h2 class="hud__t" data-en="Raqeeb 4.0">رقيب 4.0</h2>
       <p class="hud__copy" data-en="Machine monitoring for a production line: a sensor sends temperature, vibration and power over MQTT; the server flags abnormal readings, estimates what a stop costs, and writes the incident report.">مراقبة آلات خط إنتاج: حساس يرسل الحرارة والاهتزاز والقدرة عبر MQTT، والخادم يكشف القراءات الشاذة ويقدّر تكلفة التوقف ويكتب تقرير الحادثة.</p>
       <dl class="facts hud__facts">
@@ -132,7 +138,7 @@
       <p class="hud__try" data-en="Inject a spike, watch the alerts fire, change the cost per hour, then generate the report.">احقن ارتفاع، شوف التنبيهات تطلع، غيّر تكلفة الساعة، بعدين أنشئ التقرير.</p>
     </div>
     <div class="hud__p hud__p--proj" data-s="eco" style="--cbg:#06201a;--cac:#3ddba0">
-      <p class="hud__n mono"><b>05</b> / 05 · <span data-en="Energy simulator">محاكي طاقة</span></p>
+      <p class="hud__n mono"><b>05</b> / 05 · <span data-en="Geohackathon team simulation">محاكاة فريق في جيوهاكثون</span></p>
       <h2 class="hud__t">EcoTwin</h2>
       <p class="hud__copy" data-en="A simulator for energy savings in city buildings. Pick a building on the map of Riyadh, choose interventions, and get the investment case: what you save, the CO₂, the ROI and the payback.">محاكي لتوفير الطاقة في مباني المدينة. اختر مبنى على خريطة الرياض، اختر التدخلات، وخذ دراسة الجدوى: كم توفّر، وكم CO₂، والعائد، ومدة الاسترداد.</p>
       <dl class="facts hud__facts">
@@ -148,7 +154,7 @@
       <p class="hud__try" data-en="Open a building on the map and press simulate, or go to Simulation, which opens on the worked example from our pitch.">افتح مبنى من الخريطة واضغط Simulate، أو افتح المحاكاة على المثال المحلول من عرضنا.</p>
     </div>
       <div class="hud__p hud__p--end" data-s="end">
-        <p class="hud__line" data-en="Five working products you can open and try. If you have a role or an idea, let's talk.">خمسة منتجات تشتغل، تفتحها وتجربها بنفسك. وإذا عندك فرصة أو فكرة، خلنا نتكلم.</p>
+        <p class="hud__line" data-en="Explore five projects with synthetic data. If you have a role or an idea, get in touch.">جرّب خمسة مشاريع ببيانات اصطناعية. إذا عندك فرصة أو فكرة، تواصل معي.</p>
         <div class="hud__acts"><a class="act act--main" href="#contact" data-en="Get in touch">تواصل معي</a><a class="act" href="#path" data-en="My path">مساري</a></div>
       </div>
     </div>
@@ -161,7 +167,7 @@
 </div>
 <dialog aria-label="وِفادة" data-lenis-prevent class="dossier" id="dossier-hom">
 <header class="dossier__h"><p class="mono" data-en="Case file · 01">ملف المشروع · 01</p><h3 class="led" data-en="Wifada">وِفادة</h3><button aria-label="إغلاق" class="dossier__x" data-close="" data-en-label="Close" type="button">✕</button></header>
-<div class="study">
+<div class="study"><h4 data-en="Who follows up after sign-off?">بعد توقيع الكشف، مين يتابع الملاحظة؟</h4><section><p data-en="I helped inspect accommodation during Hajj. Inspectors wrote findings on paper, and supervisors made calls to find out who had finished. Even with every form in hand at the end of the day, someone still had to sort through them for unresolved issues.">شاركت في فحص مساكن الحجاج بكشوف ورقية. كان المفتش يدوّن الملاحظات، والمشرف يتصل عشان يعرف مين انتهى. وفي آخر اليوم، حتى لو جمعت الكشوف، يبقى عليك تفرز البنود اللي تحتاج متابعة.</p></section><section><p data-en="&lt;strong&gt;Design decision&lt;/strong&gt; · I gave each finding an owner, a deadline and a requirement for evidence at closure. The housing representative can sign on a phone while unresolved items stay visible to the supervisor."><strong>قرار التصميم</strong> · خليت لكل ملاحظة مسؤولًا ومهلة ودليل إغلاق. يقدر مسؤول السكن يوقّع المحضر على الجوال وتبقى الملاحظات المفتوحة ظاهرة للمشرف.</p></section><section><p data-en="&lt;strong&gt;Implementation&lt;/strong&gt; · I built six roles across housing and transport. A supervisor assigns hotels and an inspector opens a 27-item checklist. I used Next.js Server Actions to save the form and Prisma with libSQL for storage. I tried Canvas, then inline SVG, before moving signing to a dedicated embedded page with an image upload option."><strong>التنفيذ</strong> · بنيت ستة أدوار تشمل الإسكان والنقل. يوزّع المشرف الفنادق ويفتح المفتش كشفًا من ٢٧ بندًا. استخدمت Next.js وServer Actions لحفظ الكشف وPrisma مع libSQL. جرّبت التوقيع عبر Canvas ثم SVG، وانتهيت بصفحة مستقلة داخل إطار مضمّن، مع خيار رفع صورة عند الحاجة.</p></section><section><p data-en="&lt;strong&gt;What you can verify&lt;/strong&gt; · Explore assignments, inspections and signing. Some save actions require the full demo. I built this independently after the season. Mashariq did not adopt or operate it, and I haven’t measured inspection times in the field."><strong>حدود العرض</strong> · تقدر تستكشف توزيع العمل والكشف والتوقيع. بعض عمليات الحفظ تحتاج النسخة الكاملة. المشروع مبادرة شخصية بعد الموسم ولم تعتمده مشارق أو تشغّله. ما قست أثره على وقت الفحص في الميدان.</p></section>
 <ul class="kpis"><li><b>6</b><span data-en="Roles, each with its own screen">أدوار، لكل دور شاشته</span></li><li><b>27</b><span data-en="Items in one housing inspection">بند في كشف المسكن</span></li><li><b>4</b><span data-en="Correction deadlines, from 2 to 6 hours">مهل تصحيح، من ساعتين لست</span></li><li><b>3</b><span data-en="Signature versions before it held on phones">نسخ للتوقيع قبل ما يثبت على الجوال</span></li></ul>
 <section><h4 data-en="The problem">المشكلة</h4><p data-en="In Hajj 1447 AH I worked customer service with Mashariq and took part in the housing inspections. The checklists were paper: the inspector writes notes on the sheet, the supervisor learns who has finished by phone, and at the end of the day it is hard to say which notes are still open and who is on them. Transport had the same gap: has the bus left, has it arrived, is there a problem.">في حج 1447هـ اشتغلت مع مشارق في خدمة العملاء، وشاركت في فحص المساكن. الكشوف كانت ورقية: المفتش يكتب ملاحظاته على الكشف، والمشرف يعرف مين خلّص بالاتصال، وفي آخر اليوم صعب تعرف أي ملاحظة لسه مفتوحة ومين يتابعها. ونفس الشي في النقل: الباص طلع؟ وصل؟ فيه مشكلة؟</p></section>
 <section class="ba"><div class="ba__c ba__c--before"><h5 data-en="Before">قبل</h5><ul><li data-en="Inspections on paper">الكشوف على الورق</li><li data-en="The supervisor learns who finished by phone">المشرف يعرف مين خلّص بالاتصال</li><li data-en="By evening, nobody knows which notes are still open">آخر اليوم ما تعرف أي ملاحظة لسه مفتوحة</li></ul></div><div class="ba__c ba__c--after"><h5 data-en="After">بعد</h5><ul><li data-en="The inspection on the phone, signed by the housing officer">الكشف على الجوال بتوقيع مسؤول السكن</li><li data-en="The board updates itself as work is done">اللوحة تتحدّث لحالها أول بأول</li><li data-en="Every note has an owner and a deadline, and closes only with proof">كل ملاحظة لها مسؤول ومهلة، وما تنقفل إلا بدليل</li></ul></div></section>
@@ -187,7 +193,7 @@
 </div>
 </dialog><dialog aria-label="مسار الضيف" data-lenis-prevent class="dossier" id="dossier-pjp">
 <header class="dossier__h"><p class="mono" data-en="Case file · 02">ملف المشروع · 02</p><h3 class="led" data-en="Guest Journey">مسار الضيف</h3><button aria-label="إغلاق" class="dossier__x" data-close="" data-en-label="Close" type="button">✕</button></header>
-<div class="study">
+<div class="study"><h4 data-en="What can a pilgrim see about their service?">كيف يشوف الحاج الخدمة اللي تقدمها الشركة؟</h4><section><p data-en="The idea came from a gap in how a Hajj provider could show pilgrims the services it had arranged for them. How could a provider show a pilgrim what was arranged before they had to call? How would the pilgrim know a request had reached the team?">بدأت الفكرة من حاجة شركة حج مباشر إلى مكان تعرض فيه للحاج الخدمات اللي رتّبتها له. كيف تقدر تعرض للحاج تفاصيل خدمته قبل ما يضطر يتصل؟ وكيف يعرف أن طلبه وصل؟</p></section><section><p data-en="&lt;strong&gt;Design decision&lt;/strong&gt; · Two views follow the same request. Pilgrims can check their hotel, bus and documents, then ask for help. Operators can track the request and update its status. The pilgrim can check back in the journey log."><strong>قرار التصميم</strong> · صممت واجهتين لطلب واحد. الحاج يشوف الفندق والباص والمستندات ويطلب المساعدة. فريق التشغيل يتابع البلاغ ويحدّث حالته، والحاج يرجع لسجل الرحلة.</p></section><section><p data-en="&lt;strong&gt;Implementation&lt;/strong&gt; · I separated the interfaces and sessions within one Next.js application, sharing the data model through Prisma. Page direction follows the language, and pilgrims can add the portal to their home screen."><strong>التنفيذ</strong> · فصلت واجهة كل طرف وجلسته داخل تطبيق Next.js واحد، وربطت الطرفين بنموذج بيانات مشترك عبر Prisma. يتغيّر اتجاه الصفحة مع اللغة، ويقدر الحاج يضيف البوابة للشاشة الرئيسية.</p></section><section><p data-en="&lt;strong&gt;Limits&lt;/strong&gt; · Try both roles with synthetic records. The embedded demo leaves out the operator’s transport and center dashboard screens. This is an independent proposal for direct Hajj services. It hasn’t been used by actual pilgrims."><strong>حدود العرض</strong> · جرّب التنقل بين منظور الحاج والفريق ببيانات اصطناعية. العرض المضمّن يستثني شاشتي النقل ولوحة المركز. البوابة تصور مستقل لخدمات الحج المباشر، وما استخدمها حجاج فعليون.</p></section>
 <ul class="kpis"><li><b>3</b><span data-en="Languages: Arabic, English and Bengali">لغات: عربي وإنجليزي وبنغالي</span></li><li><b>8</b><span data-en="Sections in the pilgrim portal">أقسام في بوابة الحاج</span></li><li><b>7</b><span data-en="Sections on the team board">أقسام في لوحة الفريق</span></li><li><b>2</b><span data-en="Interfaces in one app: pilgrim and team">واجهتين في تطبيق واحد: الحاج والفريق</span></li></ul>
 <section><h4 data-en="The problem">المشكلة</h4><p data-en="In the field the same questions came again and again: where is my hotel, when is the bus, what papers do I need. The answer came by phone, and the team had no single record of who asked for what.">في الميدان كانت نفس الأسئلة تتكرر: وين فندقي، متى الباص، وش أحتاج من أوراق. والجواب يجي بمكالمة، والفريق ما عنده سجل واحد لمين طلب وش.</p></section>
 <section class="ba"><div class="ba__c ba__c--before"><h5 data-en="Before">قبل</h5><ul><li data-en="The same questions again and again: where is my hotel, when is the bus?">نفس الأسئلة تتكرر: وين فندقي؟ متى الباص؟</li><li data-en="The answer comes by phone">الجواب يجي بمكالمة</li><li data-en="No single record of who asked for what">ما فيه سجل واحد لمين طلب وش</li></ul></div><div class="ba__c ba__c--after"><h5 data-en="After">بعد</h5><ul><li data-en="Hotel, bus and documents in one place on the phone">الفندق والباص والمستندات في مكان واحد على الجوال</li><li data-en="A help request reaches the team as a report">طلب المساعدة يوصل للفريق كبلاغ</li><li data-en="The pilgrim sees the status until it is closed">الحاج يشوف حالة طلبه لين ينقفل</li></ul></div></section>
@@ -210,7 +216,9 @@
 </div>
 </dialog><dialog aria-label="تحليلات الشكاوى" data-lenis-prevent class="dossier" id="dossier-cmp">
 <header class="dossier__h"><p class="mono" data-en="Case file · 03">ملف المشروع · 03</p><h3 class="led" data-en="Complaints">تحليلات الشكاوى</h3><button aria-label="إغلاق" class="dossier__x" data-close="" data-en-label="Close" type="button">✕</button></header>
-<div class="study">
+<div class="study"><h4 data-en="Which city needs a closer look?">وين نبدأ المراجعة؟</h4><section><p data-en="Ranking cities by complaint volume could hide a smaller queue where people wait longer. I wanted to check both patterns and open the records behind them.">لو رتّبت المدن حسب عدد الشكاوى فقط، ممكن تفوتك مدينة عندها شكاوى أقل لكن أصحابها ينتظرون أكثر. صممت اللوحة عشان أقدر أراجع الاحتمالين وأرجع للسجلات نفسها.</p></section><section><p data-en="&lt;strong&gt;Implementation&lt;/strong&gt; · I built the dashboard in React and TypeScript with Chart.js. Users can filter by city, category, status and date, open a complaint and export results to Excel or PDF. I used Supabase for authentication and storage and built a separate demo mode."><strong>التنفيذ</strong> · بنيت الواجهة بـReact وTypeScript ورسوم Chart.js. أقدر أصفّي حسب المدينة والنوع والحالة والتاريخ، وأفتح الشكوى أو أصدّر النتائج إلى Excel وPDF. استخدمت Supabase للتخزين والدخول، وفصلت وضع العرض عنه.</p></section><section><p data-en="&lt;strong&gt;Limits&lt;/strong&gt; · The demo runs on 20 fictional complaints. Simple calculations flag high counts and slow responses. Finding out why a response took so long would require reviewing cases with the team.
+"><strong>حدود العرض</strong> · تشتغل التجربة على ٢٠ شكوى مصطنعة. الملخص يحسب أعلى القيم وأبطأ الردود بقواعد واضحة. تفسير سبب التأخير يحتاج مراجعة الحالات مع الفريق.
+</p></section>
 <ul class="kpis"><li><b>4</b><span data-en="Indicators at the top of the board">مؤشرات في أعلى اللوحة</span></li><li><b>4</b><span data-en="Filters: city, status, type and date">فلاتر: المدينة والحالة والنوع والتاريخ</span></li><li><b>5</b><span data-en="Charts">رسوم بيانية</span></li><li><b>2</b><span data-en="Export formats: Excel and PDF">صيغ تصدير: Excel وPDF</span></li></ul>
 <section><h4 data-en="What it does">وش يسوي</h4><ul>
 <li data-en="Four numbers at the top: total, resolution rate, average response time, open complaints.">أربعة أرقام فوق: الإجمالي، نسبة الحل، متوسط زمن الرد، والمفتوحة.</li>
@@ -224,7 +232,9 @@
 </div>
 </dialog><dialog aria-label="رقيب 4.0" data-lenis-prevent class="dossier" id="dossier-raqeeb">
 <header class="dossier__h"><p class="mono" data-en="Case file · 04">ملف المشروع · 04</p><h3 class="led" data-en="Raqeeb 4.0">رقيب 4.0</h3><button aria-label="إغلاق" class="dossier__x" data-close="" data-en-label="Close" type="button">✕</button></header>
-<div class="study">
+<div class="study"><h4 data-en="What would an hour of downtime cost?">كم تكلّف ساعة توقف؟</h4><section><p data-en="A temperature spike tells a maintenance team very little about the cost of taking a motor offline. I wanted the alert and the financial assumptions on the same screen.">ارتفاع حرارة المحرك وحده ما يوضح لفريق الصيانة كم ممكن يكلّف توقفه. بنيت نموذجًا يعرض القراءة غير المعتادة بجانب تقدير مالي يقدر المستخدم يراجع افتراضاته.</p></section><section><p data-en="&lt;strong&gt;Implementation&lt;/strong&gt; · I experimented with sending simulated ESP32-S3 readings over MQTT. I used Express and PostgreSQL, with rules that check temperature and vibration against fixed limits and recent readings. When language model output proved unreliable, I added response validation and a fixed template for incident details."><strong>التنفيذ</strong> · جرّبت إرسال قراءات من ESP32-S3 افتراضي عبر MQTT. استخدمت Express وPostgreSQL وقواعد تقارن الحرارة والاهتزاز بحدود محددة وبالقراءات الأخيرة. لما تعذّر توليد تقرير موثوق بالنموذج اللغوي، أضفت فحصًا للمخرجات وقالبًا ثابتًا يحفظ حقول الحادثة.</p></section><section><p data-en="&lt;strong&gt;Try the calculation&lt;/strong&gt; · At SAR 5,000 an hour, 90 minutes of downtime would cost SAR 7,500. Change the hourly rate and watch the estimate change. The sensor reading still determines the alert."><strong>جرّب الحساب</strong> · ساعة ونصف بسعر ٥٬٠٠٠ ريال للساعة تعطي ٧٬٥٠٠ ريال خسارة مفترضة. غيّر سعر الساعة وراقب التقدير. التنبيه نفسه يستند إلى القراءة.</p></section><section><p data-en="&lt;strong&gt;Limits&lt;/strong&gt; · I rebuilt this demo in the browser with generated readings. I haven’t verified the full path from a physical sensor to a report or measured fault prediction accuracy in a factory. I withdrew from 1KMile after the initial screening.
+"><strong>حدود العرض</strong> · أعدت بناء التجربة في المتصفح بقراءات مولّدة. ما تحققت من المسار كاملًا من حساس حقيقي إلى التقرير، وما اختبرت دقة التنبؤ داخل مصنع. تأهّلت مبدئيًا ثم انسحبت من البرنامج.
+</p></section>
 <ul class="kpis"><li><b>2</b><span data-en="Seconds, roughly, between readings">ثانية تقريبًا بين كل قراءة</span></li><li><b>3</b><span data-en="Rules that flag an abnormal reading">قواعد تكشف القراءة الشاذة</span></li><li><b>6</b><span data-en="Fields in every MQTT message">حقول في كل رسالة MQTT</span></li><li><b>7,500</b><span data-en="SAR estimated loss in the worked example">ريال خسارة تقديرية في المثال</span></li></ul>
 <section><h4 data-en="How it works">كيف يشتغل</h4><ol class="flow">
 <li data-en="ESP32-S3 (simulated on Wokwi) publishes every ~2 s">ESP32-S3 (محاكى على Wokwi) يرسل كل ثانيتين تقريبًا</li>
@@ -241,7 +251,7 @@
 </div>
 </dialog><dialog aria-label="EcoTwin" data-lenis-prevent class="dossier" id="dossier-eco">
 <header class="dossier__h"><p class="mono" data-en="Case file · 05">ملف المشروع · 05</p><h3 class="led" data-en="EcoTwin">EcoTwin</h3><button aria-label="إغلاق" class="dossier__x" data-close="" data-en-label="Close" type="button">✕</button></header>
-<div class="study">
+<div class="study"><h4 data-en="Would an air conditioning upgrade pay for itself in five years?">هل يسترد المبنى تكلفة تحسين التكييف خلال خمس سنوات؟</h4><section><p data-en="We had two days. I narrowed the project to a decision a building owner could review, documented the assumptions and presented in Arabic and English. Our demo connected a building on a map to energy consumption, upgrade costs and payback time.">كان عندنا يومان. حصرت نطاق المشروع في قرار يقدر صاحب المبنى يراجعه، وكتبت افتراضات المحاكاة وقدّمت المشروع بالعربية والإنجليزية. بنينا عرضًا يربط اختيار مبنى على الخريطة بتكلفة التحسين واستهلاك الطاقة وفترة الاسترداد.</p></section><section><p data-en="&lt;strong&gt;Worked example&lt;/strong&gt; · Take a building using one million kWh a year. At SAR 0.18 per kWh, a 35% reduction would save SAR 63,000 a year. A SAR 450,000 installation would take about 86 months to pay for itself. After five years, SAR 135,000 would remain unrecovered."><strong>المثال</strong> · إذا استهلك المبنى مليون كيلوواط ساعة سنويًا وافترضنا توفير ٣٥٪ بسعر ٠٫١٨ ريال لكل كيلوواط ساعة، يكون الوفر السنوي ٦٣ ألف ريال. تركيب بقيمة ٤٥٠ ألف ريال يحتاج نحو ٨٦ شهرًا ليسترد تكلفته. بعد خمس سنوات يبقى ١٣٥ ألف ريال من التكلفة.</p></section><section><p data-en="&lt;strong&gt;Conclusion&lt;/strong&gt; · This scenario falls short of the five-year target. The demo reconstructs our simulation using fictional building data. The certificate recognizes my participation as team lead."><strong>النتيجة</strong> · في هذا السيناريو، التوفير لا يكفي لاسترداد التكلفة خلال خمس سنوات. العرض هنا إعادة بناء لمحاكاة ببيانات افتراضية. شهادة التقدير تخص مشاركتي قائدًا للفريق.</p></section>
 <ul class="kpis"><li><b>6</b><span data-en="Traceable formulas in the engine">معادلات قابلة للتتبع في المحرك</span></li><li><b>85%</b><span data-en="Savings cap in the engine">سقف التوفير في المحرك</span></li><li><b>86</b><span data-en="Months to pay back in the worked example">شهر للاسترداد في المثال المحلول</span></li><li><b>2</b><span data-en="Days for the whole scope">يومين للنطاق كامل</span></li></ul>
 <section><h4 data-en="The engine">المحرك</h4><p data-en="Deterministic, so every number can be traced:">محدد وقابل للتتبع، كل رقم تقدر ترجع له:</p>
 <pre class="eq" dir="ltr">savings  = baseline × Σ s_i × 0.9^i   (cap 85%)
@@ -264,16 +274,17 @@ payback  = cost / money × 12  months</pre>
 </dialog>
 
 <!-- 4 - path -->
+<section id="projects" aria-labelledby="projects-heading" class="project-index"><h2 id="projects-heading" data-en="Selected work">مشاريع مختارة</h2><ul><li id="project-hom"><a href="#dossier-hom" data-study="hom" class="case-title" data-en="Wifada">وِفادة</a><p data-en="Independent demo with synthetic data">تطبيق مستقل ببيانات اصطناعية</p><a href="https://housing-field-ops-demo.vercel.app/" data-en="Open demo">افتح العرض</a><noscript><p data-en="I helped inspect accommodation during Hajj. Inspectors wrote findings on paper, and supervisors made calls to find out who had finished. Even with every form in hand at the end of the day, someone still had to sort through them for unresolved issues.">شاركت في فحص مساكن الحجاج بكشوف ورقية. كان المفتش يدوّن الملاحظات، والمشرف يتصل عشان يعرف مين انتهى. وفي آخر اليوم، حتى لو جمعت الكشوف، يبقى عليك تفرز البنود اللي تحتاج متابعة.</p></noscript></li><li id="project-raqeeb"><a href="#dossier-raqeeb" data-study="raqeeb" class="case-title" data-en="Raqeeb 4.0">رقيب 4.0</a><p data-en="Rebuilt browser simulation">محاكاة معاد بناؤها في المتصفح</p><a href="demos/raqeeb/index.html" data-en="Open demo">افتح العرض</a><noscript><p data-en="A temperature spike tells a maintenance team very little about the cost of taking a motor offline. I wanted the alert and the financial assumptions on the same screen.">ارتفاع حرارة المحرك وحده ما يوضح لفريق الصيانة كم ممكن يكلّف توقفه. بنيت نموذجًا يعرض القراءة غير المعتادة بجانب تقدير مالي يقدر المستخدم يراجع افتراضاته.</p></noscript></li><li id="project-pjp"><a href="#dossier-pjp" data-study="pjp" class="case-title" data-en="Guest Journey">مسار الضيف</a><p data-en="Independent direct Hajj portal demo">بوابة مستقلة للحج المباشر</p><a href="https://pilgrim-journey-portal-demo.vercel.app/" data-en="Open demo">افتح العرض</a><noscript><p data-en="The idea came from a gap in how a Hajj provider could show pilgrims the services it had arranged for them. How could a provider show a pilgrim what was arranged before they had to call? How would the pilgrim know a request had reached the team?">بدأت الفكرة من حاجة شركة حج مباشر إلى مكان تعرض فيه للحاج الخدمات اللي رتّبتها له. كيف تقدر تعرض للحاج تفاصيل خدمته قبل ما يضطر يتصل؟ وكيف يعرف أن طلبه وصل؟</p></noscript></li><li id="project-cmp"><a href="#dossier-cmp" data-study="cmp" class="case-title" data-en="Complaint Analytics">تحليلات الشكاوى</a><p data-en="Interactive dashboard with synthetic data">لوحة تفاعلية ببيانات مصطنعة</p><a href="demos/complaints/index.html" data-en="Open demo">افتح العرض</a><noscript><p data-en="Ranking cities by complaint volume could hide a smaller queue where people wait longer. I wanted to check both patterns and open the records behind them.">لو رتّبت المدن حسب عدد الشكاوى فقط، ممكن تفوتك مدينة عندها شكاوى أقل لكن أصحابها ينتظرون أكثر. صممت اللوحة عشان أقدر أراجع الاحتمالين وأرجع للسجلات نفسها.</p></noscript></li><li id="project-eco"><a href="#dossier-eco" data-study="eco" class="case-title" data-en="EcoTwin">EcoTwin</a><p data-en="Geohackathon team simulation">محاكاة فريق في جيوهاكثون</p><a href="demos/ecotwin/index.html#sim" data-en="Open demo">افتح العرض</a><noscript><p data-en="We had two days. I narrowed the project to a decision a building owner could review, documented the assumptions and presented in Arabic and English. Our demo connected a building on a map to energy consumption, upgrade costs and payback time.">كان عندنا يومان. حصرت نطاق المشروع في قرار يقدر صاحب المبنى يراجعه، وكتبت افتراضات المحاكاة وقدّمت المشروع بالعربية والإنجليزية. بنينا عرضًا يربط اختيار مبنى على الخريطة بتكلفة التحسين واستهلاك الطاقة وفترة الاسترداد.</p></noscript></li></ul></section>
 <section class="path" id="path" aria-labelledby="pathH">
-  <p class="manifest" id="manifest" data-en="I build web apps for field operations teams, so &lt;em&gt;every note has an owner, a deadline and a clear status until it is closed&lt;/em&gt;, instead of paper and phone calls. I saw the problem first-hand in Hajj 1447 AH, and built Wifada and Guest Journey for it.">أبني تطبيقات ويب لفرق التشغيل الميدانية، عشان <em>كل ملاحظة يكون لها مسؤول ومهلة وحالة واضحة لين تنقفل</em>، بدل الورق والمكالمات. شفت المشكلة بنفسي في حج 1447هـ، وبنيت لها وِفادة ومسار الضيف.</p>
+  <div class="portfolio-notes"><h3 data-en="How I test an idea">كيف أختبر الفكرة؟</h3><p data-en="I start with one situation and identify who makes the decision and what they need. Before pricing Raqeeb, I’d measure whether alerts arrive in time to act and how often they send a technician to a healthy machine.">أبدأ بحالة واحدة وأحدد مين يتخذ القرار وماذا يحتاج عشان يتخذه. في رقيب أراجع متى يسمح التنبيه بتدخل فعلي، وكم مرة يستدعي فحص آلة سليمة، قبل التفكير في التسعير.</p></div><p class="manifest" id="manifest" data-en="At Rakeen 4, I organized records by hotel. After Hajj, I built Wifada to show &lt;em&gt;who owns a finding and when it’s due&lt;/em&gt;. Guest Journey explores how a direct Hajj provider can present its services to pilgrims.">في ركين ٤ جمعت سجلات المركز حسب الفندق. وبعد الموسم بنيت وِفادة عشان يبان <em>مين يتابع الملاحظة ومتى تنتهي مهلتها</em>. وبنيت مسار الضيف لتجربة كيف تعرض شركة حج مباشر خدماتها للحاج.</p>
   <h2 id="pathH" class="display display--m led" data-en="Path">المسار</h2>
   <ol class="tl">
     <li class="tl--next"><time data-en="Next">التالي</time><div><b data-en="Open to roles and collaboration">متاح للعمل والتعاون</b><p data-en="Software and product engineering: a job, an internship or a project, with a team that builds for real users.">هندسة برمجيات ومنتجات: وظيفة، تدريب، أو مشروع، مع فريق يبني لمستخدمين حقيقيين.</p></div></li>
-    <li><time>2026</time><div><b data-en="Wifada and Guest Journey">وِفادة ومسار الضيف</b><p data-en="Built solo after the Hajj season for the gaps I saw in it: inspections on paper, and pilgrim questions answered by phone. Both are deployed as demos with synthetic data.">بنيتها لحالي بعد موسم الحج للثغرات اللي شفتها فيه: الكشوف على الورق، وأسئلة الحجاج بالمكالمات. والاثنين منشورة كنسخ تجريبية ببيانات اصطناعية.</p></div></li>
+    <li><time>2026</time><div><b data-en="Wifada and Guest Journey">وِفادة ومسار الضيف</b><p data-en="I built both independently. Wifada started with paper inspections. Guest Journey started with a provider’s need to present its services to pilgrims. Both demos use synthetic data.">بنيت المشروعين بشكل مستقل. وِفادة بدأ من الكشوف الورقية. مسار الضيف بدأ من حاجة شركة حج مباشر إلى عرض الخدمات التي رتّبتها للحاج. العرضان ببيانات اصطناعية.</p></div></li>
     <li><time>2026</time><div><b data-en="Customer service with Mashariq, Hajj 1447 AH">خدمة العملاء مع مشارق المتميزة، حج 1447هـ</b><p data-en="At the Rakeen 4 center I handled pilgrim enquiries and Nusuk procedures, coordinated with the housing and transport teams, and took part in housing inspections. I gathered the center&#39;s records into one Excel workbook organised by hotel. Result: the Excellence certificate from the Rakeen executive council.">في مركز ركين 4 تابعت استفسارات الحجاج وإجراءات نسك، ونسّقت مع فرق الإسكان والنقل، وشاركت في فحص المساكن. وجمعت سجلات المركز في ملف Excel واحد مرتب حسب الفندق. النتيجة: شهادة «تميّز» من المجلس التنفيذي في ركين.</p></div></li>
     <li><time data-en="August 2025">أغسطس 2025</time><div><b data-en="Team lead, EcoTwin, Geohackathon">قائد فريق EcoTwin في جيوهاكثون</b><p data-en="I framed the problem as one decision (does the upgrade pay for itself?), set a two-day scope, wrote down the simulation assumptions, and gave the pitch in two languages. Result: a certificate of appreciation from GEOSA and Digital Saudi.">صغت المشكلة كقرار واحد (هل الترقية تسدد تكلفتها؟)، وحددت نطاق يكفي يومين، وكتبت افتراضات المحاكاة، وقدمت العرض بلغتين. النتيجة: شهادة شكر وتقدير من الهيئة العامة للمساحة والمعلومات الجيومكانية والسعودية الرقمية.</p></div></li>
     <li><time data-en="May 2025">مايو 2025</time><div><b data-en="Business, security and data analysis">تحليل الأعمال والأمن والبيانات</b><p data-en="Two Misk Skills virtual work experiences, May 2025, 7 hours each: business analysis with BCG (market study, feasibility, Excel budget, executive summary) and cybersecurity incident response with STC. Descriptive and predictive analytics with Doroob.">تجربتا عمل افتراضي من مسك المهارات، مايو 2025، 7 ساعات لكل وحدة: تحليل الأعمال مع BCG (دراسة سوق، جدوى، ميزانية على Excel، ملخص تنفيذي)، وتحليل الاستجابة لحوادث الأمن السيبراني مع STC. والتحليل الوصفي والتنبؤي من دروب.</p></div></li>
-    <li><time><bdi dir="ltr">2025–2028</bdi></time><div><b data-en="Computer Science, Umm Al-Qura University">علوم حاسب، جامعة أم القرى</b><p data-en="Bachelor's, January 2025 to an expected 2028. Data structures, algorithms, object-oriented programming and databases. I led a team of five on Hader, a university project for finding, booking and running events.">بكالوريوس، من يناير 2025 والتخرج المتوقع 2028. أدرس هياكل البيانات والخوارزميات والبرمجة الكائنية وقواعد البيانات. وقدت فريق من خمسة في «حاضر»، مشروع جامعي لاكتشاف الفعاليات وحجزها وإدارتها.</p></div></li>
+    <li><time><bdi dir="ltr">2028</bdi></time><div><b data-en="Computer Science, Umm Al-Qura University">علوم حاسب، جامعة أم القرى</b><p data-en="Bachelor's degree in progress, expected 2028. Data structures, algorithms, object-oriented programming and databases. I led a team of five on Hader, a university project for finding, booking and running events.">بكالوريوس، التخرج المتوقع 2028. أدرس هياكل البيانات والخوارزميات والبرمجة الكائنية وقواعد البيانات. وقدت فريق من خمسة في «حاضر»، مشروع جامعي لاكتشاف الفعاليات وحجزها وإدارتها.</p></div></li>
     <li><time data-en="Skills">المهارات</time><div><b dir="ltr">TypeScript · Next.js · Node.js · Prisma · SQL · Java</b><p data-en="Plus React, PostgreSQL, Supabase and MQTT in the projects above. I also use AI tools while building.">ومعها React وPostgreSQL وSupabase وMQTT في المشاريع اللي فوق. وأستعين بأدوات الذكاء الاصطناعي في التطوير.</p></div></li>
   </ol>
   <div class="certs" aria-labelledby="certsH">
@@ -291,8 +302,8 @@ payback  = cost / money × 12  months</pre>
 <!-- 5 - contact -->
 <section class="end" id="contact" aria-labelledby="endH">
   <div class="end__box">
-    <h2 id="endH" data-en="Have a role or an idea? Let's talk.">عندك فرصة أو فكرة؟ خلنا نتكلم.</h2>
-    <p data-en="I reply fast on LinkedIn, and my projects are on GitHub.">أرد على LinkedIn بسرعة، ومشاريعي على GitHub.</p>
+    <h2 id="endH" tabindex="-1" data-en="Have a role or an idea? Let's talk.">عندك فرصة أو فكرة؟ خلنا نتكلم.</h2>
+    <p data-en="For co-op, send me the team name, location and an example of the work. For a collaboration, tell me about a workflow that got stuck and how your team handled it.">للتدريب، أرسل لي اسم الفريق وموقعه ومثالًا على شغل المتدرب. وللتعاون، احكِ لي عن حالة تعطّل فيها العمل وكيف تعاملتم معها.</p>
     <div class="end__btns">
       <a class="btn btn--amber" href="https://www.linkedin.com/in/rfilfilan/" target="_blank" rel="noopener" data-en="Message me on LinkedIn">راسلني على LinkedIn</a>
       <a class="btn btn--line" href="https://github.com/hidden0xr" target="_blank" rel="noopener">GitHub</a>
@@ -308,6 +319,7 @@ payback  = cost / money × 12  months</pre>
 <script src="js/site.js"></script>
 <script src="js/stage.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/portfolio-next.js"></script>
 <script type="module" src="js/world.min.js"></script>
 </body>
 </html>

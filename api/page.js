@@ -4,7 +4,10 @@ const { current, render, baseSource, send } = require('./_lib');
 
 module.exports = async (req, res) => {
   let html;
-  try { html = render(await current()); }
+  try {
+    const isolatedPreview = process.env.VERCEL_ENV === 'preview' && !process.env.BLOB_MOCK_DIR;
+    html = render(isolatedPreview ? null : await current());
+  }
   catch (e) { html = render(null); }
   if (!html) html = baseSource();
   send(res, 200, html, {

@@ -11,6 +11,7 @@ if (!RM && typeof Lenis !== 'undefined') {
   else { const raf = t => { lenis.raf(t); requestAnimationFrame(raf); }; requestAnimationFrame(raf); }
 }
 $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
+  if (a.hasAttribute('data-study') || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   const id = a.getAttribute('href'); if (id.length < 2) return;
   const el = $(id); if (!el) return;
   e.preventDefault();
@@ -38,7 +39,7 @@ $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
     btn.textContent = en ? 'ع' : 'EN'; btn.lang = en ? 'ar' : 'en';
     btn.setAttribute('aria-label', en ? 'اقرأ بالعربية' : 'Read in English');
     try { localStorage.setItem('lang', l); } catch (e) {}
-    const u = new URL(location.href); en ? u.searchParams.set('lang', 'en') : u.searchParams.delete('lang'); try { history.replaceState(null, '', u); } catch (e) {}
+    const u = new URL(location.href); u.searchParams.set('lang', l); try { history.replaceState(null, '', u); } catch (e) {}
     dispatchEvent(new CustomEvent('langchange', { detail: l }));
   };
   btn.addEventListener('click', () => set(cur === 'ar' ? 'en' : 'ar'));

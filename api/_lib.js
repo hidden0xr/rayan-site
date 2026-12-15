@@ -34,7 +34,7 @@ const store = {
   },
   async get(url) {
     if (MOCK) { const pn = url.replace(process.env.BLOB_MOCK_URL || 'http://localhost:8830/', ''); return fs.readFileSync(path.join(MOCK, pn), 'utf8'); }
-    const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) throw new Error('blob ' + r.status); return r.text();
+    const r = await fetch(url, { cache: 'no-store', redirect: 'error' }); if (!r.ok) throw new Error('blob ' + r.status); return r.text();
   }
 };
 
