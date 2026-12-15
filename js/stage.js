@@ -36,7 +36,7 @@
   const TOUR_MS = 4200;
   window.STAGES = {};
 
-  document.querySelectorAll('.stage[data-proj]').forEach(st => {
+  const make = st => {
     const key = st.dataset.proj, cfg = P[key]; if (!cfg) return;
     const host = st.closest('.ch__stage') || st, inVault = !!st.closest('.vault');
     let vi = 0, view = cfg.views[0], idx = 0, loaded = false, timer = 0, touring = false, full = false;
@@ -128,5 +128,19 @@
     });
     addEventListener('langchange', draw);
     window.STAGES[key] = { show, next, tour, full: setFull, get touring() { return touring; }, get isFull() { return full; }, config: cfg, dev };
+  };
+  // v23: a stage in the vault is invisible until its app is opened, so it is built on first use, or when the browser
+  // is idle after the page has loaded (one per idle slot), instead of all five while the page is still loading
+  const later = [];
+  document.querySelectorAll('.stage[data-proj]').forEach(st => {
+    const key = st.dataset.proj; if (!P[key]) return;
+    if (!st.closest('.vault')) return make(st);
+    let built = false;
+    const build = () => { if (!built) { built = true; delete window.STAGES[key]; make(st); } return window.STAGES[key]; };
+    Object.defineProperty(window.STAGES, key, { get: build, configurable: true, enumerable: true });
+    later.push(build);
   });
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 200));
+  const step = () => { if (document.documentElement.classList.contains('lite')) return; const f = later.shift(); if (f) { f(); idle(step, { timeout: 4000 }); } }; // light mode: built only when opened
+  if (document.readyState === 'complete') idle(step, { timeout: 4000 }); else addEventListener('load', () => idle(step, { timeout: 4000 }));
 })();

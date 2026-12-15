@@ -160,7 +160,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-goto
     const c = $('.hud__copy', hp); if (c) { const cc = cl(c); cc.className = 'cs__lead'; hero.appendChild(cc); }
     const f = $('.hud__facts', hp); if (f) { const ff = cl(f); ff.className = 'cs__meta'; hero.appendChild(ff); }
     const sh = SH[k] || [];
-    if (sh[0]) { const fig = document.createElement('figure'); fig.className = 'cs__shot cs__shot--hero'; fig.innerHTML = `<img src="${FILE(`img/shots/${sh[0][0]}.webp`)}" alt="" decoding="async">`; hero.appendChild(fig); live.push(() => { $('img', fig).alt = cap(k, sh[0][2], sh[0][3]); }); }
+    if (sh[0]) { const fig = document.createElement('figure'); fig.className = 'cs__shot cs__shot--hero'; fig.innerHTML = `<img src="${FILE(`img/shots/${sh[0][0]}.webp`)}" alt="" loading="lazy" decoding="async">`; hero.appendChild(fig); live.push(() => { $('img', fig).alt = cap(k, sh[0][2], sh[0][3]); }); }
     head.after(hero);
     // every section gets a number, so the reader sees how long the story is
     let i = 0; $$(':scope > section', study).forEach(s => { if (s.classList.contains('ba') || s.classList.contains('study__honest')) return; const h = $('h4', s); if (h) h.setAttribute('data-i', String(++i).padStart(2, '0')); });
@@ -205,6 +205,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-goto
   const sync = () => {
     const on = !!document.querySelector('dialog[open]');
     document.documentElement.classList.toggle('has-modal', on);
+    document.documentElement.classList.toggle('has-case', !!document.querySelector('dialog.dossier[open]')); // the world behind it stops drawing
     const l = lenis(); if (l) on ? l.stop() : l.start();
   };
   new MutationObserver(sync).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });

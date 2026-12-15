@@ -4,6 +4,30 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const G = typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined';
 
+
+/* ---------- v23: light mode, for weak devices only ----------
+   Same layout, same words, same colours. On a phone that cannot keep up, the costly effects step down:
+   half the dust, no drifting while the camera is still, no light gate between stations, no blur behind bars,
+   smaller screen textures. It switches on from what the device reports (memory, cores, data saver), from
+   frames the world measures (world.js), or from long freezes while the page is in use. ?lite=1 forces it, ?lite=0 never. */
+{
+  const html = document.documentElement, q = new URLSearchParams(location.search).get('lite'), n = navigator;
+  const set = why => {
+    if (q === '0' || html.classList.contains('lite')) return;
+    html.classList.add('lite'); try { sessionStorage.setItem('lite', why); } catch (e) {}
+    dispatchEvent(new CustomEvent('perf:lite', { detail: why }));
+  };
+  window.__perfLite = set;
+  let was = null; try { was = sessionStorage.getItem('lite'); } catch (e) {}
+  const weak = (n.deviceMemory && n.deviceMemory <= 2) || (n.hardwareConcurrency && n.hardwareConcurrency <= 2) || (n.connection && n.connection.saveData);
+  if (q === '1') set('forced'); else if (weak) set('device'); else if (was) set(was);
+  // four freezes over 200 ms while the visitor is on the page (not while an app is open full screen, which runs its own code)
+  if (q !== '0' && 'PerformanceObserver' in window) {
+    let hits = 0;
+    try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (e.duration > 200 && performance.now() > 8000 && !html.classList.contains('has-full') && ++hits >= 4) set('freezes'); }).observe({ type: 'longtask' }); } catch (e) {}
+  }
+}
+
 let lenis = null;
 if (!RM && typeof Lenis !== 'undefined') {
   lenis = window.__lenis = new Lenis({ lerp: 0.11, smoothWheel: true });
