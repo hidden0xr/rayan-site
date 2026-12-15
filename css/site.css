@@ -555,7 +555,7 @@ html.has-full .work{clip-path:none}
 .act{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px;border-radius:999px;font-size:14px;color:var(--ink);box-shadow:inset 0 0 0 1px var(--lline);transition:background .2s,box-shadow .2s,transform .2s var(--e),color .2s}
 .act:hover{box-shadow:inset 0 0 0 1px var(--cac);transform:translateY(-1px)}
 .act__i{font-size:11px;color:var(--cac)}
-.act--main{background:var(--cac);color:#0b0f17;box-shadow:none;font-weight:500}
+.act--main{background:var(--cfill,var(--cac));color:var(--cfill-ink,#0b0f17);box-shadow:none;font-weight:500}
 .act--main:hover{box-shadow:0 10px 30px -10px var(--cac)}
 .act[aria-pressed=true]{background:color-mix(in srgb,var(--cac) 18%,transparent);box-shadow:inset 0 0 0 1px var(--cac)}
 .act--ghost{margin:0;background:none;padding:0 16px}
@@ -567,7 +567,7 @@ html.has-full .work{clip-path:none}
 .stage{perspective:1800px}
 .stage__views button{border-color:var(--lline);color:var(--ink2);height:40px;font-size:14px}
 .stage__views button:hover{border-color:var(--cac);color:var(--ink)}
-.stage__views button[aria-selected=true]{background:var(--cac);border-color:var(--cac);color:#0b0f17}
+.stage__views button[aria-selected=true]{background:var(--cfill,var(--cac));border-color:var(--cfill,var(--cac));color:var(--cfill-ink,#0b0f17)}
 .stage__dev{display:flex;justify-content:center;transform-style:preserve-3d;will-change:transform}
 .dev{position:relative;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .5s var(--e),box-shadow .6s;background:#05070c;
   box-shadow:0 0 0 1px rgba(255,255,255,.08),0 70px 140px -60px color-mix(in srgb,var(--cac) 60%,transparent),0 30px 60px -30px rgba(0,0,0,.7)}
@@ -578,7 +578,7 @@ html.has-full .work{clip-path:none}
 .dev__x{display:none;width:28px;height:28px;border-radius:8px;color:#eef1f4;font-size:13px}
 .dev__x:hover{background:rgba(255,255,255,.1)}
 .dev__prog{height:2px;background:rgba(255,255,255,.06);overflow:hidden}
-.dev__prog i{display:block;height:100%;background:var(--cac);transform:scaleX(0);transform-origin:right}
+.dev__prog i{display:block;height:100%;background:var(--cline,var(--cac));transform:scaleX(0);transform-origin:right}
 [dir=ltr] .dev__prog i{transform-origin:left}
 .stage .stage__list{margin-top:18px}
 .stage .stage__list ol{display:flex;flex-wrap:wrap;gap:6px;max-height:none;overflow:visible;justify-content:center}
@@ -588,7 +588,7 @@ html.has-full .work{clip-path:none}
 .stage .stage__list button[aria-current=true]{background:color-mix(in srgb,var(--cac) 16%,transparent);color:var(--ink);box-shadow:inset 0 0 0 1px var(--cac);font-weight:500}
 .stage .stage__list button span{opacity:.5;font-size:11px}
 .stage--one .stage__list{display:none}
-.stage.is-touring .stage__list button[aria-current=true]{background:var(--cac);color:#0b0f17}
+.stage.is-touring .stage__list button[aria-current=true]{background:var(--cfill,var(--cac));color:var(--cfill-ink,#0b0f17)}
 
 /* full screen */
 .ch__stage.is-full{position:fixed;inset:0;z-index:90;background:color-mix(in srgb,var(--cbg) 92%,#000);display:grid;place-items:center;padding:18px;overflow:auto}
@@ -825,3 +825,28 @@ html[dir=rtl] .hud__line{line-height:1.7}
 .study__honest h4{color:#985700}
 .dev__url:empty{visibility:hidden}
 .certs time{font-size:13.5px;color:var(--ink2)}
+
+/* Full screen: one header row. Project name on the reading side, a labelled close button on the other, both outside the device. */
+.dev__x .dev__xl,.dev__x kbd{display:none}
+.ch__stage.is-full>.dev__x{position:absolute;top:12px;inset-inline-end:16px;z-index:3;width:auto;height:40px;padding:0 10px 0 14px;gap:8px;display:flex;align-items:center;
+  border-radius:999px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);color:#eef1f4;font:500 14px/1 var(--sans,inherit)}
+.ch__stage.is-full>.dev__x .dev__xl{display:inline}
+.ch__stage.is-full>.dev__x b{font-weight:400;font-size:13px}
+.ch__stage.is-full>.dev__x kbd{display:inline-block;font:500 11px/1 var(--mono,monospace);padding:4px 6px;border-radius:6px;background:rgba(255,255,255,.1);color:#b9c0cd}
+.ch__stage.is-full>.dev__x:hover{background:rgba(255,255,255,.16)}
+.ch__stage.is-full>.dev__x:focus-visible{outline:2px solid var(--cac);outline-offset:3px}
+.ch__stage.is-full::before{top:12px;height:40px;display:flex;align-items:center}
+@media (hover:none),(max-width:700px){.ch__stage.is-full>.dev__x kbd{display:none}}
+/* Wifada: its own dark theme, a door mark before the name, petrol fills with white text, sand for the progress line */
+.ch__stage.is-full:has(.stage[data-proj=hom])::before{padding-inline-start:40px;background:no-repeat right center/30px 30px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230a5566'/%3E%3Cpath d='M10.5 24.5V15a5.5 5.5 0 0 1 11 0v9.5z' fill='%23fff'/%3E%3Cpath d='M14 24.5v-6.2a2 2 0 0 1 4 0v6.2z' fill='%230a5566'/%3E%3Crect x='7.5' y='24.5' width='17' height='2.4' rx='1.2' fill='%23e9a65a'/%3E%3C/svg%3E");color:#eef4f3}
+html[dir=ltr] .ch__stage.is-full:has(.stage[data-proj=hom])::before{background-position:left center}
+/* Phone full screen: start under the header row instead of floating in the middle */
+@media (max-width:700px){.ch__stage.is-full{justify-content:flex-start;padding-top:68px}}
+.ch__stage.is-full>.dev__x:focus-visible{outline-color:var(--cline,var(--cac));outline-offset:2px}
+/* Wifada case file: the app's light theme (warm paper, petrol, sand threshold) */
+#dossier-hom{--tent:#f4f3ef;--ink:#14201f;--ink2:#4c5a5c;--lline:rgba(10,85,102,.16);--amber:#0a5566}
+#dossier-hom .dossier__h h3{display:flex;align-items:center;gap:14px}
+#dossier-hom .dossier__h h3::before{content:"";flex:none;width:.82em;height:.82em;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230a5566'/%3E%3Cpath d='M10.5 24.5V15a5.5 5.5 0 0 1 11 0v9.5z' fill='%23fff'/%3E%3Cpath d='M14 24.5v-6.2a2 2 0 0 1 4 0v6.2z' fill='%230a5566'/%3E%3Crect x='7.5' y='24.5' width='17' height='2.4' rx='1.2' fill='%23e9a65a'/%3E%3C/svg%3E")}
+#dossier-hom .dossier__x:hover{background:#0a5566;color:#fff}
+#dossier-hom :focus-visible{outline-color:#c7772a}
+#dossier-hom .study__honest h4{color:#8a4f16}

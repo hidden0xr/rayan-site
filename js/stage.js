@@ -8,11 +8,11 @@
       { k: 'admin', ar: 'الإدارة', en: 'Admin', dev: 'desk', base: 'demos/hom/admin/', s: [
         ['dashboard', 'لوحة التحكم', 'Dashboard'], ['screen', 'شاشة المركز', 'Center screen'], ['admin-hotels', 'الفنادق', 'Hotels'],
         ['admin-assignments', 'التوزيع اليومي', 'Daily roster'], ['route-planner', 'مسار اليوم', 'Route plan'], ['templates', 'النماذج', 'Templates'],
-        ['inspections-sample-inspection-0', 'محضر تشييك', 'Inspection record'], ['dashboard-daily-report', 'التقرير اليومي', 'Daily report'],
+        ['inspections-sample-inspection-0', 'محضر كشف', 'Inspection record'], ['dashboard-daily-report', 'التقرير اليومي', 'Daily report'],
         ['transport-trips', 'الرحلات', 'Trips'], ['transport-live', 'التتبع المباشر', 'Live tracking'], ['transport-buses', 'الباصات', 'Buses'],
         ['transport-camps', 'المخيمات', 'Camps'], ['comms', 'اللاسلكي والدردشة', 'Radio and chat'], ['admin-users', 'المستخدمون', 'Users'], ['admin-settings', 'الإعدادات', 'Settings']] },
       { k: 'field', ar: 'المفتش', en: 'Inspector', dev: 'phone', base: 'demos/hom/field/', s: [
-        ['employee', 'مساكني اليوم', 'My housings today'], ['inspections-new-hotelId-sample-jeem', 'تشييك جديد وتوقيع', 'New inspection and signature'],
+        ['employee', 'مساكني اليوم', 'My housings today'], ['inspections-new-hotelId-sample-jeem', 'كشف جديد وتوقيع', 'New inspection and signature'],
         ['inspections-sample-inspection-1', 'محضر سابق', 'Past record'], ['comms', 'التواصل', 'Comms']] },
       { k: 'guide', ar: 'مرشد الحافلة', en: 'Bus guide', dev: 'phone', base: 'demos/hom/guide/', s: [
         ['transport-guide', 'رحلتي', 'My trips'], ['comms', 'التواصل', 'Comms']] }] },
@@ -43,12 +43,14 @@
     const L = (ar, en) => document.documentElement.lang === 'en' ? en : ar;
     st.innerHTML = `
       ${cfg.views.length > 1 ? `<div class="stage__views" role="tablist"></div>` : ''}
-      <div class="stage__dev"><div class="dev"><div class="dev__bar"><i></i><i></i><i></i><span class="dev__url" dir="ltr"></span><a class="dev__open" target="_blank" rel="noopener" aria-label="${L('افتح في تبويب جديد', 'Open in a new tab')}" data-en-label="Open in a new tab">↗</a><button class="dev__x" type="button" aria-label="${L('إغلاق ملء الشاشة', 'Close full screen')}" data-en-label="Close full screen">✕</button></div><div class="dev__prog"><i></i></div><div class="dev__vp"><iframe loading="lazy" title=""></iframe><div class="dev__cover"><span></span></div></div></div></div>
+      <div class="stage__dev"><div class="dev"><div class="dev__bar"><i></i><i></i><i></i><span class="dev__url" dir="ltr"></span><a class="dev__open" target="_blank" rel="noopener" aria-label="${L('افتح في تبويب جديد', 'Open in a new tab')}" data-en-label="Open in a new tab">↗</a><button class="dev__x" type="button" aria-label="${L('إغلاق ملء الشاشة', 'Close full screen')}" data-en-label="Close full screen"><span class="dev__xl">${L('إغلاق', 'Close')}</span><b aria-hidden="true">✕</b><kbd>Esc</kbd></button></div><div class="dev__prog"><i></i></div><div class="dev__vp"><iframe loading="lazy" title=""></iframe><div class="dev__cover"><span></span></div></div></div></div>
       <nav class="stage__list" aria-label="${L('الشاشات', 'Screens')}" data-en-label="Screens"><ol></ol></nav>`;
     const tabs = st.querySelector('.stage__views'), list = st.querySelector('ol'), dev = st.querySelector('.dev'), vp = st.querySelector('.dev__vp'),
       fr = st.querySelector('iframe'), url = st.querySelector('.dev__url'), open = st.querySelector('.dev__open'), cover = st.querySelector('.dev__cover'),
       prog = st.querySelector('.dev__prog i'), devBox = st.querySelector('.stage__dev');
     const label = a => en() ? a[2] : a[1];
+    const xBtn = st.querySelector('.dev__x'), bar = st.querySelector('.dev__bar');
+    xBtn.addEventListener('click', () => setFull(false));
 
     function fit() {
       const [w, h] = W[view.dev];
@@ -66,6 +68,7 @@
       vp.style.width = tw + 'px'; vp.style.height = th + 'px';
     }
     function draw() {
+      const xl = st.querySelector('.dev__xl'); if (xl) xl.textContent = L('إغلاق', 'Close');
       if (tabs) tabs.innerHTML = cfg.views.map((v, i) => `<button role="tab" aria-selected="${i === vi}" data-v="${i}">${en() ? v.en : v.ar}<small>${v.dev === 'phone' ? (en() ? 'phone' : 'جوال') : (en() ? 'desktop' : 'شاشة')}</small></button>`).join('');
       list.innerHTML = view.s.map((s, i) => `<li><button aria-current="${i === idx}" data-i="${i}"><span class="mono">${String(i + 1).padStart(2, '0')}</span>${label(s)}</button></li>`).join('');
       dev.className = 'dev dev--' + view.dev; st.classList.toggle('stage--phone', view.dev === 'phone'); st.classList.toggle('stage--one', cfg.views.length === 1 && view.s.length < 2);
@@ -100,9 +103,10 @@
     }
     function setFull(on) {
       full = on; host.classList.toggle('is-full', on); document.documentElement.classList.toggle('has-full', on);
+      if (on) host.appendChild(xBtn); else bar.appendChild(xBtn); // in full screen the close button sits in the overlay's header, not in the device bar
       if (on && !loaded) load(0);
       fit(); draw();
-      if (on) dev.querySelector('.dev__x').focus({ preventScroll: true });
+      if (on) xBtn.focus({ preventScroll: true });
       host.dispatchEvent(new CustomEvent('full', { bubbles: true, detail: on }));
     }
     fr.addEventListener('load', () => cover.classList.remove('on'));

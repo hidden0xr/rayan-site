@@ -24,8 +24,8 @@ const panels = Object.fromEntries($$('.hud__p', hud).map(p => [p.dataset.s, p]))
 /* ---------- what lives where ---------- */
 // screen: [image, device, x, y, z, rotateY, view index, screen index]
 const SHOTS = {
-  hom:    [['hom-dash', 'desk', 0, 0, 0, 0, 0, 0], ['hom-screen', 'desk', 1350, 560, -1000, -22, 0, 1], ['hom-live', 'desk', -1400, -520, -800, 20, 0, 9],
-           ['hom-insp', 'phone', 880, -420, 420, -14, 1, 1], ['hom-guide', 'phone', -940, 420, 260, 16, 2, 0]],
+  hom:    [['wifada-dash', 'desk', 0, 0, 0, 0, 0, 0], ['wifada-screen', 'desk', 1350, 560, -1000, -22, 0, 1], ['wifada-live', 'desk', -1400, -520, -800, 20, 0, 9],
+           ['wifada-insp', 'phone', 880, -420, 420, -14, 1, 1], ['wifada-guide', 'phone', -940, 420, 260, 16, 2, 0]],
   pjp:    [['pjp-op', 'desk', 0, 0, 0, 0, 1, 0], ['pjp-portal', 'phone', 980, 120, 380, -16, 0, 0], ['pjp-time', 'phone', -1020, -200, 300, 18, 0, 3],
            ['pjp-field', 'desk', -300, 760, -1300, 6, 1, 5]],
   cmp:    [['cmp-main', 'desk', 0, 0, 0, 0, 0, 0], ['cmp-low', 'desk', 1250, -560, -900, -20, 0, 0]],
