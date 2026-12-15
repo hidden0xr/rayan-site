@@ -415,7 +415,7 @@ main{position:relative;z-index:1}
 .path{position:relative;background:var(--tent);color:var(--ink);padding:0 var(--pad) clamp(96px,12vw,160px)}
 .path>*{max-width:var(--max);margin-inline:auto}
 .path>h2{margin-bottom:48px}
-.tl li{display:grid;grid-template-columns:160px minmax(0,1fr);gap:24px;align-items:baseline;padding:26px 0;border-top:1px solid var(--lline)}
+.tl li{display:grid;grid-template-columns:190px minmax(0,1fr);gap:24px;align-items:baseline;padding:26px 0;border-top:1px solid var(--lline)}
 .tl li:last-child{border-bottom:1px solid var(--lline)}
 .tl time{font-family:var(--disp);font-size:26px;font-weight:600;line-height:1.12;color:var(--ink2)}
 .tl--next time{color:#c47500}
