@@ -15,6 +15,9 @@ module.exports = async (req, res) => {
   const a = new URL(req.url, 'http://x').searchParams.get('a');
   res.setHeader('Cache-Control', 'no-store');
   try {
+    if (process.env.VERCEL_ENV === 'preview' && !process.env.BLOB_MOCK_DIR) {
+      return send(res, 503, { error: 'CMS unavailable on this preview' });
+    }
     if (a === 'login' && req.method === 'POST') {
       const ip = (req.headers['x-forwarded-for'] || '').split(',')[0] || 'x', f = fail.get(ip) || [0, 0];
       if (f[1] > Date.now()) return send(res, 429, { error: 'محاولات كثيرة، جرّب بعد دقيقة' });
@@ -26,7 +29,7 @@ module.exports = async (req, res) => {
       fail.delete(ip);
       return send(res, 200, { token: sign(Date.now() + 30 * 864e5) });
     }
-    if (a === 'health') { const v = await versions(); return send(res, 200, { ok: true, versions: v.length, configured: !!process.env.ADMIN_PASSWORD && !!process.env.SESSION_SECRET }); }
+    if (a === 'health') return send(res, 200, { ok: true });
     if (!auth(req)) return send(res, 401, { error: 'سجّل دخول' });
 
     if (a === 'state') {
@@ -47,10 +50,27 @@ module.exports = async (req, res) => {
     if (a === 'publish' && req.method === 'POST') {
       const { source, files, msg } = await readBody(req);
       if (typeof source !== 'string' || source.length < 200 || !/<html/i.test(source)) return send(res, 400, { error: 'الصفحة غير صالحة' });
+      if (files != null && (typeof files !== 'object' || Array.isArray(files))) {
+        return send(res, 400, { error: 'Invalid file map' });
+      }
+      const entries = Object.entries(files || {});
+      const previous = entries.length ? await current() : null;
+      const uploaded = entries.length ? new Set((await store.list('site/u/')).map(blob => blob.url)) : new Set();
       const clean = {};
-      for (const [p, u] of Object.entries(files || {})) if (SAFE.test(p) && /^https?:\/\//.test(u)) clean[p] = u;
       const inline = {};
-      for (const [p, u] of Object.entries(clean)) if (/\.css$/i.test(p)) { try { inline[p] = await store.get(u); } catch (e) {} }
+      for (const [p, u] of entries) {
+        if (!SAFE.test(p) || p.includes('..') || typeof u !== 'string') {
+          return send(res, 400, { error: 'Invalid file path or URL' });
+        }
+        const historical = previous?.files?.[p] === u;
+        if (!historical && !uploaded.has(u)) {
+          return send(res, 400, { error: 'Select a previously uploaded file' });
+        }
+        clean[p] = u;
+        if (!/\.css$/i.test(p)) continue;
+        if (historical && Object.hasOwn(previous.inline || {}, p)) inline[p] = previous.inline[p];
+        else if (uploaded.has(u)) inline[p] = await store.get(u);
+      }
       const ts = Date.now();
       await store.put(`site/v/${ts}/manifest.json`, JSON.stringify({ ts, msg: String(msg || '').slice(0, 200), source, files: clean, inline }), { contentType: 'application/json' });
       return send(res, 200, { ts });
@@ -71,6 +91,6 @@ module.exports = async (req, res) => {
     return send(res, 404, { error: 'unknown' });
   } catch (e) {
     console.error(e);
-    return send(res, 500, { error: 'خطأ في الخادم: ' + (e.message || e) });
+    return send(res, 500, { error: 'خطأ في الخادم' });
   }
 };
