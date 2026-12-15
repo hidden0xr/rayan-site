@@ -42,8 +42,8 @@ try {
   assert.deepEqual(await request('health'), { ok: true });
   ({ token } = await request('login', { password: 'local-test-password' }));
   const initial = await request('state');
-  assert.match(initial.source, /id="projects"/);
-  assert.match(initial.source, /data-en="Selected work"/);
+  assert.match(initial.source, /id="ledger"/);
+  assert.match(initial.source, /data-en="Evidence opened"/);
   const { url } = await request('upload', { path: 'css/site.css', text: 'body{--local-proof:1}', type: 'text/css' });
   const source = initial.source.replace('</body>', '<p>local CMS version</p></body>');
   const publish = await request('publish', { source, files: { 'css/site.css': url } });
