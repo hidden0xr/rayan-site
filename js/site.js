@@ -24,7 +24,26 @@ const G = typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined';
   // four freezes over 200 ms while the visitor is on the page (not while an app is open full screen, which runs its own code)
   if (q !== '0' && 'PerformanceObserver' in window) {
     let hits = 0;
-    try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (e.duration > 200 && performance.now() > 8000 && !html.classList.contains('has-full') && ++hits >= 4) set('freezes'); }).observe({ type: 'longtask' }); } catch (e) {}
+    // or the main thread blocked for more than 40% of any 5 s stretch
+    const lt = [];
+    try { new PerformanceObserver(l => { for (const e of l.getEntries()) {
+      if (performance.now() < 8000 || html.classList.contains('has-full')) continue;
+      if (e.duration > 200 && ++hits >= 4) return set('freezes');
+      lt.push(e); while (lt.length && lt[0].startTime < e.startTime - 5000) lt.shift();
+      if (lt.reduce((s, x) => s + x.duration, 0) > 2000) return set('freezes');
+    } }).observe({ type: 'longtask' }); } catch (e) {}
+  }
+  // frames across the whole page, not only while the 3D scene is on screen: 60 frames averaging under 20 fps
+  if (q !== '0') {
+    let last = 0, sum = 0, cnt = 0, on = false;
+    const tick = t => {
+      if (html.classList.contains('lite')) return;
+      requestAnimationFrame(tick);
+      const d = t - last; last = t;
+      if (!on || document.hidden || html.classList.contains('has-full') || d > 1000) { sum = cnt = 0; return; }
+      sum += d; if (++cnt >= 60) { if (sum / cnt > 50) set('frames'); sum = cnt = 0; }
+    };
+    addEventListener('load', () => setTimeout(() => { on = true; requestAnimationFrame(tick); }, 2000));
   }
 }
 
