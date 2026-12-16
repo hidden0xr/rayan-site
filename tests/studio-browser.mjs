@@ -61,6 +61,9 @@ try {
       if(route==='/api/cms'){
         const a=u.searchParams.get('a');
         body=JSON.stringify(a==='login'?{token:'test'}:a==='state'?{source:draft,files:{},version:0,versions:[]}:a==='publish'?(draft=JSON.parse(request.postData).source,{ts:123}):a==='upload'?(uploads++,{url:'https://portfolio.test/img/shots/wifada-dash.webp'}):{error:'not configured'});
+      }else if(route==='/api/guide'){
+        const data=JSON.parse(request.postData||'{}');
+        body=JSON.stringify(data.action==='memory'?{text:'Test owner notes',saved:true}:{answer:'Generated test response [case-raqeeb]',evidence:[{id:'case-raqeeb',project:'raqeeb',title:'Raqeeb 4.0'}]});
       }else{
         const file=resolve(root,route==='/'?'_site.html':route==='/admin/'?'admin/index.html':route.slice(1));
         if(route==='/'){body=draft;type='text/html; charset=utf-8';}
@@ -89,17 +92,32 @@ try {
   await ev("document.querySelector('#pubBtn').click();document.querySelector('#pubGo').click()");
   await sleep(1300);
   assert.match(draft,/data-custom="true"/);assert.match(draft,/data-hidden="true"/);assert.match(draft,/EN New project test/);assert.equal(uploads,1);assert.match(draft,/data-shots="\[\[/);
+  draft=draft.replace('<div class="end__btns">','<div class="end__btns"><a class="btn btn--line" href="https://wa.me/15550100100">WhatsApp</a>');
   await c('Page.navigate',{url:'https://portfolio.test/'});
   await sleep(1500);
   assert.equal(await ev('window.PROJECT_ORDER.length'),5);
+  assert.equal(await ev(`document.querySelector("#contact .end__btns a:first-child").classList.contains("btn--amber")`),true);
+  assert.equal(await ev(`document.querySelector("#contact .end__btns a:first-child").hostname`),'wa.me');
   assert.equal(await ev('document.querySelectorAll(".hud__p--proj").length'),5);
+  await ev("document.querySelector('#rf-guide-launch').click()");await sleep(400);
+  assert.equal(await ev("document.querySelector('.rf-guide').open"),true);
+  await ev("document.querySelector('.rf-guide-suggestions button').click()");await sleep(350);
+  assert.match(await ev("document.querySelector('.rf-guide-feed').textContent"),/Generated test response/);
+  assert.equal(await ev("document.querySelector('.rf-guide-contact').hostname"),'wa.me');
+  assert.match(await ev("document.querySelector('.rf-guide-source').textContent"),/Raqeeb/);
+  await ev("document.querySelector('.rf-guide-close').click()");
   assert.deepEqual(errors,[]);
   draft=draft.replace(/(data-custom="true"[\s\S]*?)data-hidden="true"/,'$1data-hidden="false"');
   await c('Page.navigate',{url:'https://portfolio.test/?lang=en'});await sleep(1500);
   assert.equal(await ev('window.PROJECT_ORDER.length'),6);
   assert.match(await ev('Object.keys(window.PROJECTS).join(",")'),/project-/);
   assert.deepEqual(errors,[]);
-  console.log('PASS: browser Studio add, translation with controlled stub, reorder, hide, publish mock, baseline public catalog. Runtime errors:',errors);
+  await c('Page.navigate',{url:'https://portfolio.test/admin/#assistant'});await sleep(1200);
+  assert.equal(await ev("document.querySelector('#ai-memory').value"),'Test owner notes');
+  await ev("document.querySelector('#ai-question').value='Test';document.querySelector('#ai-send').click()");await sleep(300);
+  assert.match(await ev("document.querySelector('#ai-result').textContent"),/Generated test response/);
+  assert.deepEqual(errors,[]);
+  console.log('PASS: browser Studio project and translation flows, WhatsApp priority, AI conversation and source cards, Studio assistant (mock model). Runtime errors:',errors);
 }finally{chrome.kill();}
 
 

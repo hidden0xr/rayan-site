@@ -60,6 +60,21 @@ $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
   lenis ? lenis.scrollTo(el, { offset: 0, duration: 1.4 }) : el.scrollIntoView({ behavior: RM ? 'auto' : 'smooth' });
 }));
 
+/* WhatsApp is primary when the owner has configured a valid link. */
+{
+  const group = document.querySelector('#contact .end__btns');
+  if (group) {
+    const wa = Array.from(group.querySelectorAll('a[href]')).find(a => {
+      try { const u=new URL(a.href); return u.protocol==='https:' && u.hostname==='wa.me' && /^\/\d{7,15}\/?$/.test(u.pathname); } catch {return false;}
+    });
+    if (wa) {
+      group.querySelectorAll('a.btn--amber').forEach(a=>{a.classList.remove('btn--amber');a.classList.add('btn--line');});
+      wa.classList.remove('btn--line');wa.classList.add('btn','btn--amber');
+      wa.textContent='تواصل معي على واتساب';wa.dataset.en='Contact me on WhatsApp';
+      group.prepend(wa);
+    }
+  }
+}
 /* ---------- language: Arabic first; English from the EN button, ?lang=en, or the last choice ---------- */
 {
   const html = document.documentElement, btn = $('#langBtn'), desc = $('meta[name=description]');
@@ -159,6 +174,16 @@ if (!RM && 'IntersectionObserver' in window) {
 }
 
 /* ---------- EcoTwin engine (assumptions from the hackathon case) ---------- */
+/* Public representative: load the actual chat interface only on demand. */
+{
+  const launch=document.createElement('button');launch.id='rf-guide-launch';launch.type='button';launch.setAttribute('aria-haspopup','dialog');
+  const mark=document.createElement('span');mark.textContent='RF';mark.setAttribute('aria-hidden','true');
+  const label=document.createElement('span');launch.append(mark,label);const sync=()=>{label.textContent=document.documentElement.lang==='en'?'Ask my AI representative':'اسأل ممثّلي الرقمي';};sync();
+  const style=document.createElement('link');style.rel='stylesheet';style.href='/css/guide.css';document.head.append(style);
+  style.addEventListener('load',()=>document.body.append(launch),{once:true});
+  addEventListener('langchange',sync);
+  launch.onclick=async()=>{launch.disabled=true;try{const guide=await import('/js/guide.js');guide.openGuide();}catch{label.textContent=document.documentElement.lang==='en'?'Try again':'حاول مرة أخرى';}finally{launch.disabled=false;}};
+}
 {
   const kwh = $('#ecoKwh'), tar = $('#ecoTar');
   if (kwh && tar) {
