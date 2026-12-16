@@ -1,0 +1,105 @@
+import {spawn} from 'node:child_process';
+import {existsSync} from 'node:fs';
+import {readFile, writeFile, mkdir, mkdtemp, rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {resolve,join,extname,sep} from 'node:path';
+import assert from 'node:assert/strict';
+
+const [source='.', out='studio-test-output'] = process.argv.slice(2);
+const root=resolve(source), output=resolve(out);
+const browser=process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const profile=await mkdtemp(join(tmpdir(),'portfolio-cdp-'));
+await mkdir(output,{recursive:true});
+const chrome=spawn(browser,['--headless=new','--disable-gpu','--no-sandbox','--no-first-run','--disable-background-networking',
+  '--remote-debugging-pipe', '--user-data-dir='+profile],{stdio:['ignore','ignore','pipe','pipe','pipe'],windowsHide:true});
+chrome.stderr.on('data',()=>{});
+let counter=0, buffer='', handler=()=>{};
+const pending=new Map();
+chrome.on('exit',()=>{for(const p of pending.values()) p.reject(new Error('Chromium exited'))});
+chrome.stdio[3].on('error',()=>{});
+chrome.stdio[4].on('data',chunk=>{
+  buffer+=chunk.toString();
+  for(let i;(i=buffer.indexOf('\0'))>=0;){
+    const message=JSON.parse(buffer.slice(0,i));buffer=buffer.slice(i+1);
+    if(message.id){const p=pending.get(message.id);pending.delete(message.id); if(p) message.error?p.reject(new Error(message.error.message)):p.resolve(message.result);}
+    else handler(message);
+  }
+});
+function send(method,params={},sessionId){
+  const id=++counter;
+  return new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{pending.delete(id);reject(new Error('Timed out '+method))},25000);
+    pending.set(id,{resolve:value=>{clearTimeout(timer);resolve(value)},reject:error=>{clearTimeout(timer);reject(error)}});
+    chrome.stdio[3].write(JSON.stringify({id,method,params,sessionId})+'\0');
+  });
+}
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8',
+  '.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.json':'application/json'};
+
+try {
+  await send('Browser.getVersion');
+  const {targetId}=await send('Target.createTarget',{url:'about:blank'});
+  const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
+  const c=(method,params)=>send(method,params,sessionId);
+  const ev=async expression=>{
+    const r=await c('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});
+    if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||'JS error');
+    return r.result.value;
+  };
+  let draft=await readFile(join(root,'_site.html'),'utf8');const errors=[];let uploads=0;
+  handler=msg=>{
+    if(msg.sessionId!==sessionId)return;
+    if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.exception?.description||msg.params.exceptionDetails.text);
+    if(msg.method!=='Fetch.requestPaused')return;
+    const {requestId,request}=msg.params;
+    void(async()=>{
+      const u=new URL(request.url);
+      if(u.hostname!=='portfolio.test'){await c('Fetch.failRequest',{requestId,errorReason:'BlockedByClient'});return;}
+      const route=decodeURIComponent(u.pathname);
+      let body, type='application/json',code=200;
+      if(route==='/api/cms'){
+        const a=u.searchParams.get('a');
+        body=JSON.stringify(a==='login'?{token:'test'}:a==='state'?{source:draft,files:{},version:0,versions:[]}:a==='publish'?(draft=JSON.parse(request.postData).source,{ts:123}):a==='upload'?(uploads++,{url:'https://portfolio.test/img/shots/wifada-dash.webp'}):{error:'not configured'});
+      }else{
+        const file=resolve(root,route==='/'?'_site.html':route==='/admin/'?'admin/index.html':route.slice(1));
+        if(route==='/'){body=draft;type='text/html; charset=utf-8';}
+        else if(file.startsWith(root+sep)&&existsSync(file)){body=await readFile(file);type=types[extname(file)]||'application/octet-stream';}
+        else{body='not found';code=404;}
+      }
+      await c('Fetch.fulfillRequest',{requestId,responseCode:code,responseHeaders:[{name:'Content-Type',value:type},{name:'Cache-Control',value:'no-store'}],body:Buffer.from(body).toString('base64')});
+    })().catch(e=>errors.push(e.message));
+  };
+  await c('Runtime.enable');await c('Page.enable');await c('Fetch.enable',{patterns:[{urlPattern:'http*'}]});
+  await c('Emulation.setDeviceMetricsOverride',{width:1200,height:900,deviceScaleFactor:1,mobile:false});
+  await c('Page.addScriptToEvaluateOnNewDocument',{source:`if(top===self){localStorage.setItem('studio.tok','test');window.Translator={availability:async()=> 'available',create:async()=>({translate:async value=>'EN '+value})};}`});
+  await c('Page.navigate',{url:'https://portfolio.test/admin/#projects'});
+  for(let i=0;i<100;i++){if(await ev("!!document.querySelector('#pages .page > details.grp')").catch(()=>false))break;await sleep(100);}
+  assert.equal(await ev("document.querySelectorAll('#pages .page > details.grp').length"),5);
+  await ev("document.querySelector('#pages .card button').click()");await sleep(100);
+  assert.equal(await ev("document.querySelectorAll('#pages .page > details.grp').length"),6);
+  await ev("let d=[...document.querySelectorAll('#pages .page > details.grp')].at(-1);d.open=true;let a=d.querySelector('textarea');a.value='New project test';a.dispatchEvent(new Event('input'));");
+  await sleep(1000);assert.equal(await ev("document.querySelectorAll('#pages .page > details.grp')[5].querySelectorAll('textarea')[1].value"),'EN New project test');
+  await ev(`(async()=>{const d=[...document.querySelectorAll('#pages .page > details.grp')].at(-1),canvas=document.createElement('canvas');canvas.width=64;canvas.height=64;const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));const dt=new DataTransfer();dt.items.add(new File([blob],'sample.png',{type:'image/png'}));const input=d.querySelector('input[type=file]');input.files=dt.files;input.dispatchEvent(new Event('change'));})()`);
+  await sleep(500);
+  await ev("document.querySelectorAll('#pages .page > details.grp')[5].querySelector('[data-a=up]').click()");
+  assert.equal(await ev("document.querySelectorAll('#pages .page > details.grp')[4].querySelector('summary').textContent"),'New project test');
+  await ev("document.querySelectorAll('#pages .page > details.grp')[4].querySelector('[data-a=hide]').click()");
+  assert.match(await ev("document.querySelectorAll('#pages .page > details.grp')[4].querySelector('summary').textContent"),/New project test/);
+  await ev("document.querySelector('#pubBtn').click();document.querySelector('#pubGo').click()");
+  await sleep(1300);
+  assert.match(draft,/data-custom="true"/);assert.match(draft,/data-hidden="true"/);assert.match(draft,/EN New project test/);assert.equal(uploads,1);assert.match(draft,/data-shots="\[\[/);
+  await c('Page.navigate',{url:'https://portfolio.test/'});
+  await sleep(1500);
+  assert.equal(await ev('window.PROJECT_ORDER.length'),5);
+  assert.equal(await ev('document.querySelectorAll(".hud__p--proj").length'),5);
+  assert.deepEqual(errors,[]);
+  draft=draft.replace(/(data-custom="true"[\s\S]*?)data-hidden="true"/,'$1data-hidden="false"');
+  await c('Page.navigate',{url:'https://portfolio.test/?lang=en'});await sleep(1500);
+  assert.equal(await ev('window.PROJECT_ORDER.length'),6);
+  assert.match(await ev('Object.keys(window.PROJECTS).join(",")'),/project-/);
+  assert.deepEqual(errors,[]);
+  console.log('PASS: browser Studio add, translation with controlled stub, reorder, hide, publish mock, baseline public catalog. Runtime errors:',errors);
+}finally{chrome.kill();}
+
+

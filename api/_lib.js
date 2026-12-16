@@ -9,7 +9,12 @@ const fs = require('fs');
 const path = require('path');
 
 const MOCK = process.env.BLOB_MOCK_DIR;
-const TOKEN = process.env.BLOB_READ_WRITE_TOKEN;
+// Preview must not read or write the production Blob namespace.
+const PREVIEW = process.env.VERCEL_ENV === 'preview';
+const TOKEN = PREVIEW ? process.env.PREVIEW_BLOB_READ_WRITE_TOKEN : process.env.BLOB_READ_WRITE_TOKEN;
+const namespace = PREVIEW ? 'studio-preview/' + crypto.createHash('sha256').update(process.env.VERCEL_GIT_COMMIT_REF || 'preview').digest('hex').slice(0,16) + '/' : '';
+const previewReady = !PREVIEW || !!TOKEN || !!MOCK;
+const storagePath = p => namespace + p;
 let blob = null;
 const B = () => blob || (blob = require('@vercel/blob'));
 
@@ -20,7 +25,8 @@ const store = {
       const f = path.join(MOCK, name); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, body);
       return { url: (process.env.BLOB_MOCK_URL || 'http://localhost:8830/') + name, pathname: name };
     }
-    return B().put(pathname, body, { access: 'public', token: TOKEN, contentType, addRandomSuffix: random, allowOverwrite: !random, cacheControlMaxAge: maxAge || 31536000 });
+    if (!previewReady) throw new Error('Preview Blob storage is not configured');
+    return B().put(storagePath(pathname), body, { access: 'public', token: TOKEN, contentType, addRandomSuffix: random, allowOverwrite: !random, cacheControlMaxAge: maxAge || 31536000 });
   },
   async list(prefix) {
     if (MOCK) {
@@ -28,9 +34,10 @@ const store = {
       const walk = d => { if (!fs.existsSync(d)) return; for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else { const pn = path.relative(MOCK, p).split(path.sep).join('/'); out.push({ pathname: pn, url: (process.env.BLOB_MOCK_URL || 'http://localhost:8830/') + pn, uploadedAt: fs.statSync(p).mtime }); } } };
       walk(root.endsWith('/') ? root : path.dirname(root)); return out.filter(b => b.pathname.startsWith(prefix));
     }
+    if (!previewReady) return [];
     const all = []; let cursor;
-    do { const r = await B().list({ prefix, token: TOKEN, cursor, limit: 1000 }); all.push(...r.blobs); cursor = r.hasMore ? r.cursor : null; } while (cursor);
-    return all;
+    do { const r = await B().list({ prefix: storagePath(prefix), token: TOKEN, cursor, limit: 1000 }); all.push(...r.blobs); cursor = r.hasMore ? r.cursor : null; } while (cursor);
+    return all.map(b => ({...b, pathname: b.pathname.slice(namespace.length)}));
   },
   async get(url) {
     if (MOCK) { const pn = url.replace(process.env.BLOB_MOCK_URL || 'http://localhost:8830/', ''); return fs.readFileSync(path.join(MOCK, pn), 'utf8'); }
@@ -70,7 +77,7 @@ function render(m) {
 }
 
 // ---------- auth: a password (env, or a changed one stored under a secret path) and signed session tokens ----------
-const SECRET = process.env.SESSION_SECRET || '';
+const SECRET = (PREVIEW ? process.env.PREVIEW_SESSION_SECRET : process.env.SESSION_SECRET) || '';
 const authPath = () => 'site/_auth/' + crypto.createHmac('sha256', SECRET).update('auth-file').digest('hex').slice(0, 32) + '.json';
 async function passwordCheck(pw) {
   if (!SECRET || !pw) return false;
@@ -80,7 +87,7 @@ async function passwordCheck(pw) {
     const h = crypto.scryptSync(pw, Buffer.from(saved.salt, 'hex'), 32);
     return crypto.timingSafeEqual(h, Buffer.from(saved.hash, 'hex'));
   }
-  const env = process.env.ADMIN_PASSWORD || '';
+  const env = (PREVIEW ? process.env.PREVIEW_ADMIN_PASSWORD : process.env.ADMIN_PASSWORD) || '';
   if (!env) return false;
   const a = crypto.createHash('sha256').update(pw).digest(), b = crypto.createHash('sha256').update(env).digest();
   return crypto.timingSafeEqual(a, b);
@@ -113,4 +120,4 @@ const readBody = req => new Promise((ok, no) => {
   req.on('error', no);
 });
 
-module.exports = { effective, cssFix, store, versions, current, render, baseSource, passwordCheck, passwordSet, sign, tokenOk, send, readBody, vKey };
+module.exports = { previewReady, effective, cssFix, store, versions, current, render, baseSource, passwordCheck, passwordSet, sign, tokenOk, send, readBody, vKey };

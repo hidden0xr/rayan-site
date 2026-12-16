@@ -31,6 +31,38 @@
       ['index#dash', 'Dashboard · خريطة الرياض', 'Dashboard · Riyadh map'], ['index#sim', 'Simulation · دراسة الجدوى', 'Simulation · investment case'], ['index#ana', 'Analytics · التحليلات', 'Analytics'],
       ['index#rep', 'Reports · التقارير', 'Reports'], ['index#set', 'Settings · ثوابت المحرك', 'Settings · engine constants']] }] }
   };
+
+  // The versioned CMS document is the catalog. Existing demos retain their original screen routes.
+  const order = [], shots = {};
+  const escLabel = value => { const e = document.createElement('span'); e.innerHTML = value || ''; const t = document.createElement('span'); t.textContent = e.textContent; return t.innerHTML; };
+  const validURL = value => { try { const u = new URL(value); return u.protocol === 'https:' && !u.username && !u.password ? u.href : ''; } catch { return ''; } };
+  document.querySelectorAll('.hud__p--proj').forEach(panel => {
+    const k = panel.dataset.s;
+    if (!/^[a-z][a-z0-9-]{0,50}$/.test(k) || order.includes(k)) { panel.remove(); return; }
+    if (panel.dataset.hidden === 'true') {
+      panel.remove(); document.getElementById('dossier-' + k)?.remove();
+      document.querySelectorAll('.stage[data-proj="' + k + '"]').forEach(x => (x.closest('.ch__stage') || x).remove()); return;
+    }
+    const label = panel.querySelector('.hud__t');
+    if (!label) return;
+    const ar = escLabel(label.dataset.ar || label.innerHTML), en = escLabel(label.dataset.en || label.innerHTML);
+    if (!Object.hasOwn(P,k)) P[k] = {external: true, views: [{k:'project', ar:'المشروع', en:'Project', dev:'phone', base:'', s:[['index','عرض المشروع','View project']]}]};
+    P[k].ar = ar; P[k].en = en;
+    if (panel.hasAttribute('data-live')) P[k].live = validURL(panel.dataset.live);
+    if (P[k].external && !P[k].live) panel.querySelector('.hud__acts > a')?.remove();
+    if (panel.hasAttribute('data-shots') || P[k].external) {
+      let list = []; try { list = JSON.parse(panel.dataset.shots || '[]'); } catch {}
+      shots[k] = Array.isArray(list) ? list.slice(0,6).filter(r => Array.isArray(r) && /^[a-z0-9_-]{1,80}$/.test(r[0]) && ['desk','phone','crop'].includes(r[1]) && r.slice(2,8).length === 6 && r.slice(2,8).every(n=>Number.isFinite(n) && Math.abs(n)<=10000)) : [];
+    }
+    order.push(k);
+  });
+  for (const k of Object.keys(P)) if (!order.includes(k)) delete P[k];
+  window.PROJECTS = Object.fromEntries(order.map(k => [k,P[k]]));
+  window.PROJECT_ORDER = order; window.PROJECT_SHOTS = shots;
+  document.querySelectorAll('[data-goto]').forEach(el => {
+    const k = el.dataset.goto;
+    if (!['intro','f0','end'].includes(k) && !order.includes(k)) el.dataset.goto = order[0] || 'end';
+  });
   const en = () => document.documentElement.lang === 'en';
   const W = { desk: [1440, 900], phone: [390, 844] };
   const TOUR_MS = 4200;

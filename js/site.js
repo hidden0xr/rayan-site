@@ -66,6 +66,8 @@ $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
   const els = $$('[data-en]'), labs = $$('[data-en-label]');
   els.forEach(el => { el.dataset.ar = el.innerHTML; });
   labs.forEach(el => { el.dataset.arLabel = el.getAttribute('aria-label'); });
+  const alts=$$('[data-en-alt]'); alts.forEach(el=>el.dataset.arAlt=el.getAttribute('alt'));
+  const phs=$$('[data-en-ph]'); phs.forEach(el=>el.dataset.arPh=el.getAttribute('placeholder'));
   const META = {
     ar: [document.title, desc.content],
     en: [($('meta[name="x-title-en"]') || {}).content || 'Rayan Filfilan: systems from the Hajj field', ($('meta[name="x-description-en"]') || {}).content || desc.content]
@@ -77,6 +79,8 @@ $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
     html.lang = l; html.dir = en ? 'ltr' : 'rtl';
     els.forEach(el => { el.innerHTML = en ? el.dataset.en : el.dataset.ar; });
     document.querySelectorAll('[data-en-label]').forEach(el => { if (el.dataset.arLabel == null) el.dataset.arLabel = el.getAttribute('aria-label'); el.setAttribute('aria-label', en ? el.dataset.enLabel : el.dataset.arLabel); });
+    alts.forEach(el=>el.setAttribute('alt', en?el.dataset.enAlt:el.dataset.arAlt));
+    phs.forEach(el=>el.setAttribute('placeholder',en?el.dataset.enPh:el.dataset.arPh));
     [document.title, desc.content] = META[l];
     btn.textContent = en ? 'ع' : 'EN'; btn.lang = en ? 'ar' : 'en';
     btn.setAttribute('aria-label', en ? 'اقرأ بالعربية' : 'Read in English');
