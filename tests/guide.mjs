@@ -65,6 +65,27 @@ try{
   assert.equal(events.at(-1).answer,'Prototype [case-raqeeb].');
   assert(!JSON.stringify(events).includes('PRIVATE_TEST_MARKER'));
   assert(events[1].items.every(x=>!Object.hasOwn(x,'text')));
+  const inbox=require('../api/_inbox');
+  const draft={kind:'meeting',summary:'Discuss a possible monitoring project',name:'Test company',preferred:'Monday afternoon'};
+  global.fetch=async(url,opts)=>{
+    assert(JSON.parse(opts.body).tools.some(t=>t.function.name==='prepare_request'));
+    const enc=new TextEncoder(),call={choices:[{delta:{tool_calls:[{index:0,function:{name:'prepare_request',arguments:JSON.stringify(draft)}}]}}]};
+    return {ok:true,body:new ReadableStream({start(c){c.enqueue(enc.encode('data: '+JSON.stringify(call)+'\n\ndata: [DONE]\n\n'));c.close();}})};
+  };
+  const toolEvents=[];
+  await handler({method:'POST',body:{question:'Arrange a meeting about monitoring',stream:true},headers:{host:'example.test'}},{setHeader(){},write(line){toolEvents.push(JSON.parse(line))},end(){}});
+  const proposed=toolEvents.at(-1).proposal;assert.equal(proposed.draft.kind,'meeting');
+  assert.equal((await call({action:'submit-request',ticket:proposed.ticket,contact:'TEST_PRIVATE_CONTACT',consent:false}))[0],400);
+  assert.equal((await call({action:'submit-request',ticket:proposed.ticket+'x',contact:'TEST_PRIVATE_CONTACT',consent:true}))[0],400);
+  const [created,receipt]=await call({action:'submit-request',ticket:proposed.ticket,contact:'TEST_PRIVATE_CONTACT',consent:true});assert.equal(created,200);
+  assert.equal((await call({action:'inbox-list'}))[0],403);
+  assert.equal((await call({mode:'studio',action:'inbox-summary'},true))[1].newCount,1);
+  assert.equal((await call({mode:'studio',action:'inbox-list'},true))[1].items[0].contact,'TEST_PRIVATE_CONTACT');
+  const recordsInbox=await store.list('site/private/raa-inbox/requests/');assert.equal(recordsInbox.length,1);
+  assert(!(await store.get(recordsInbox[0].url)).includes('TEST_PRIVATE_CONTACT'));
+  assert.equal((await inbox.create({ticket:proposed.ticket,contact:'TEST_PRIVATE_CONTACT',consent:true})).duplicate,true);
+  assert.equal((await call({mode:'studio',action:'inbox-state',id:receipt.id,state:'contacted'},true))[0],200);
+  assert.equal((await call({mode:'studio',action:'inbox-summary'},true))[1].newCount,0);
   global.fetch=async()=>({ok:false,status:429});
   assert.equal((await call({question:'Raqeeb'}))[0],429);
   console.log('PASS: retrieval, hidden projects, citation filtering, Studio auth, encrypted private memory, explicit opt-in, origin guard, real SSE parsing, NDJSON progress events, free quota failure.');

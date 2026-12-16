@@ -47,7 +47,7 @@ try {
     if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||'JS error');
     return r.result.value;
   };
-  let draft=await readFile(join(root,'_site.html'),'utf8');const errors=[];let uploads=0;
+  let draft=await readFile(join(root,'_site.html'),'utf8');const errors=[];let uploads=0,received=null;
   handler=msg=>{
     if(msg.sessionId!==sessionId)return;
     if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.exception?.description||msg.params.exceptionDetails.text);
@@ -64,7 +64,11 @@ try {
       }else if(route==='/api/guide'){
         const data=JSON.parse(request.postData||'{}');
         const result={answer:'Generated test response [case-raqeeb]',evidence:[{id:'case-raqeeb',project:'raqeeb',title:'Raqeeb 4.0'}]};
-        if(data.stream){type='application/x-ndjson';body=[{type:'scan'},{type:'matched',total:12,items:result.evidence},{type:'compose'},{type:'delta',text:'Generated test response '},{type:'delta',text:'[case-raqeeb]'},{type:'done',...result}].map(JSON.stringify).join('\n')+'\n';}
+        if(data.stream){type='application/x-ndjson';body=[{type:'scan'},{type:'matched',total:12,items:result.evidence},{type:'compose'},{type:'delta',text:'Generated test response '},{type:'delta',text:'[case-raqeeb]'},{type:'done',...result,proposal:{ticket:'mock-ticket',draft:{kind:'project',summary:'Test inventory dashboard',name:'Test company',preferred:''}}}].map(JSON.stringify).join('\n')+'\n';}
+        else if(data.action==='submit-request'){assert(data.consent);received={id:'1234567890123-abcdefabcdefabcdefabcdef',kind:'project',summary:'Test inventory dashboard',contact:data.contact,receivedAt:Date.now(),state:'new'};body=JSON.stringify({id:received.id});}
+        else if(data.action==='inbox-summary')body=JSON.stringify({newCount:received?.state==='new'?1:0,total:received?1:0,latest:received?.id});
+        else if(data.action==='inbox-list')body=JSON.stringify({items:received?[received]:[],total:received?1:0,newCount:received?.state==='new'?1:0});
+        else if(data.action==='inbox-state'){received.state=data.state;body=JSON.stringify({ok:true})}
         else body=JSON.stringify(data.action==='memory'?{text:'Test owner notes',saved:true}:result);
       }else{
         const file=resolve(root,route==='/'?'_site.html':route==='/admin/'?'admin/index.html':route.slice(1));
@@ -111,14 +115,12 @@ try {
   assert.match(await ev("document.querySelector('.rf-guide-source').textContent"),/Raqeeb|رقيب/);
   assert.equal(await ev("document.querySelector('.rf-guide').dataset.state"),'answered');
   assert.equal(await ev("document.querySelectorAll('.rf-process-step[data-step=done]').length"),3);
-  await ev("document.querySelector('.rf-business-actions button').click()");
-  await ev("document.querySelector('.rf-request [name=goal]').value='Test inventory dashboard';document.querySelector('.rf-request-form').requestSubmit()");
-  assert.match(await ev("new URL(document.querySelector('.rf-request-preview a').href).searchParams.get('text')"),/Test inventory dashboard/);
+  assert.equal(await ev("document.querySelectorAll('.rf-business-actions, .rf-reply-actions').length"),0);
+  assert.match(await ev("document.querySelector('.rf-agent-brief').textContent"),/Test inventory dashboard/);
+  await ev("document.querySelector('.rf-agent-card input:not([type=checkbox])').value='test@example.test';document.querySelector('.rf-agent-card input[type=checkbox]').checked=true;document.querySelector('.rf-agent-card form').requestSubmit()");
+  await sleep(250);assert.equal(received.contact,'test@example.test');
+  assert.equal(await ev("!!document.querySelector('.rf-request-success')"),true);
   await writeFile(join(output,'raa-project-request.png'),Buffer.from((await c('Page.captureScreenshot',{format:'png'})).data,'base64'));
-  await ev("document.querySelector('.rf-request-cancel').click();document.querySelectorAll('.rf-business-actions button')[1].click()");
-  await ev("document.querySelector('.rf-request [name=goal]').value='Test meeting';document.querySelector('.rf-request [name=date]').value='2099-12-20';document.querySelector('.rf-request-form').requestSubmit()");
-  assert.match(await ev("new URL(document.querySelector('.rf-request-preview a').href).searchParams.get('text')"),/2099-12-20/);
-  await ev("document.querySelector('.rf-request-cancel').click()");
   await writeFile(join(output,'raa-answer-desktop.png'),Buffer.from((await c('Page.captureScreenshot',{format:'png'})).data,'base64'));
   await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await sleep(250);
@@ -145,6 +147,10 @@ try {
   assert.equal(await ev("document.querySelector('#ai-memory').value"),'Test owner notes');
   await ev("document.querySelector('#ai-question').value='Test';document.querySelector('#ai-send').click()");await sleep(300);
   assert.match(await ev("document.querySelector('#ai-result').textContent"),/Generated test response/);
+  await ev("document.querySelector('#sideNav [data-p=inbox]').click()");await sleep(350);
+  assert.match(await ev("document.querySelector('.raa-inbox-card').textContent"),/Test inventory dashboard/);
+  await ev("document.querySelector('.raa-inbox-card select').value='contacted';document.querySelector('.raa-inbox-card button').click()");await sleep(350);
+  assert.equal(received.state,'contacted');
   assert.deepEqual(errors,[]);
   console.log('PASS: browser Studio project and translation flows, WhatsApp priority, AI conversation and source cards, Studio assistant (mock model). Runtime errors:',errors);
 }finally{chrome.kill();}

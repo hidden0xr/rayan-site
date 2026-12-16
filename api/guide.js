@@ -1,5 +1,6 @@
 'use strict';
 const {send}=require('./_lib');
+const inbox=require('./_inbox');
 const {knowledge,retrieve,generate,privateAuth,memoryGet,memorySave,gatewayToken,MODEL}=require('./_guide');
 const counters=new Map();
 function limited(req,owner){
@@ -7,7 +8,7 @@ function limited(req,owner){
   const now=Date.now(),x=counters.get(key)||{n:0,until:now+3600000};if(x.until<=now){x.n=0;x.until=now+3600000;}
   for(const [k,v] of counters)if(v.until<now)counters.delete(k);
   if(counters.size>=3000&&!counters.has(key))return true;
-  x.n++;counters.set(key,x);return x.n>(owner?25:8);
+  x.n++;counters.set(key,x);return x.n>(owner==='request'?3:owner?25:8);
 }
 function read(req){return new Promise((resolve,reject)=>{if(req.body&&typeof req.body==='object'){try{if(JSON.stringify(req.body).length>24000)return reject(Error('too big'));return resolve(req.body)}catch{return reject(Error('invalid'))}}if(typeof req.body==='string'){try{if(req.body.length>24000)throw Error('too big');return resolve(JSON.parse(req.body))}catch(e){return reject(e)}}let n=0,b=[];req.on('data',x=>{n+=x.length;if(n>24000){reject(Error('too big'));return;}b.push(x)});req.on('end',()=>{try{resolve(JSON.parse(Buffer.concat(b).toString('utf8')))}catch(e){reject(e)}});req.on('error',reject);});}
 module.exports=async(req,res)=>{
@@ -23,6 +24,17 @@ module.exports=async(req,res)=>{
   let streaming=false;
   const event=(type,data={})=>{if(!res.destroyed&&!res.writableEnded)res.write(JSON.stringify({type,...data})+'\n');};
   try{
+    if(body.action==='submit-request'){
+      if(owner)return send(res,400,{error:'Public request only'});
+      if(limited(req,'request'))return send(res,429,{error:'Request limit reached'});
+      const result=await inbox.create(body);return send(res,result.error?400:200,result);
+    }
+    if(['inbox-summary','inbox-list','inbox-state'].includes(body.action)){
+      if(!owner)return send(res,403,{error:'Studio only'});
+      if(body.action==='inbox-summary')return send(res,200,await inbox.summary());
+      if(body.action==='inbox-list')return send(res,200,await inbox.list());
+      const ok=await inbox.setState(body.id,body.state);return send(res,ok?200:400,{ok});
+    }
     if(body.action==='memory'){
       if(!owner)return send(res,403,{error:'Studio only'});
       if(body.text===undefined)return send(res,200,{text:await memoryGet()});
