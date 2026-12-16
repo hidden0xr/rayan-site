@@ -265,6 +265,7 @@ details.grp>summary .pill{font-weight:500}
 @keyframes tin{from{opacity:0;transform:translateY(10px) scale(.97)}}
 .empty{padding:30px;text-align:center;color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.raa-owner-hero{display:flex;align-items:center;gap:15px;padding:19px;background:linear-gradient(135deg,#223347,#111c29);border:1px solid #4a5f73;border-radius:16px;margin-bottom:16px}.raa-owner-hero h2{font-size:20px;margin:0}.raa-owner-hero p{font-size:13px;color:var(--tx2);margin:5px 0 0}.raa-owner-mark{display:grid;place-items:center;flex:none;width:51px;height:51px;border-radius:11px 22px 22px 11px;background:var(--ac2);color:#152130;font-size:32px;font-weight:700}.raa-owner-quick{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 16px}.raa-owner #ai-result:empty{display:none}.raa-owner #ai-result{display:grid;gap:12px;margin-bottom:14px;max-height:50vh;overflow:auto;padding:3px}.raa-owner-turn{padding:12px 15px;border:1px solid #415267;border-radius:12px;background:#132030;white-space:pre-wrap;overflow-wrap:anywhere}.raa-owner-turn.visitor{background:#27364a;margin-inline-start:22px}.raa-owner-turn b{font-size:12px;color:var(--ac2)}.raa-owner-turn p{margin:5px 0 0;line-height:1.8;color:var(--tx)}.raa-owner textarea{min-width:0}.raa-owner #ai-status{font-size:12px;color:var(--tx2)}
 </style>
 </head>
 <body>
@@ -498,13 +499,24 @@ const fullDate = ts => new Date(ts).toLocaleString('ar-SA-u-nu-latn-ca-gregory',
 function pAssistant(pg) {
   pg.append(h('<div class="card"><h2>مساعدك الخاص</h2><p>ناقش الفرص والمشاريع وخطط العمل. يسترجع المساعد أعمالك المنشورة ويمكنك إضافة ذاكرة خاصة. لا ينشر ولا يرسل رسائل بالنيابة عنك.</p><label for="ai-memory">الذاكرة الخاصة (حتى 12,000 حرف)</label><textarea id="ai-memory" rows="7" maxlength="12000" style="width:100%" placeholder="أهدافك، مبادراتك، ملاحظات العمل…"></textarea><button id="ai-save" class="btn" type="button">حفظ الذاكرة</button><p>لا تُدخل أسرارًا أو معلومات عملاء. عند تفعيل استخدام الذاكرة تُرسل المقاطع المرتبطة بالسؤال إلى المودل. تحفظ الذاكرة مشفّرة.</p></div>'));
   pg.append(h('<div class="card"><h2>ناقش قرارًا أو فرصة</h2><div id="ai-result" role="log" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere"></div><label for="ai-question">سؤالك</label><textarea id="ai-question" rows="4" maxlength="1000" style="width:100%" placeholder="قيّم فرصة تعاون أو اقترح مسارًا عمليًا لمشروع…"></textarea><label><input id="ai-use-memory" type="checkbox"> استخدم الذاكرة الخاصة لهذا السؤال</label><div><button id="ai-send" type="button" class="btn">اسأل المساعد</button> <button id="ai-clear" type="button" class="btn">محادثة جديدة</button></div><p id="ai-status" role="status"></p></div>'));
+  pg.classList.add('raa-owner');
+  const memoryCard=pg.firstElementChild,chatCard=pg.lastElementChild;
+  const header=h('<section class="raa-owner-hero"><span class="raa-owner-mark" aria-hidden="true">ر</span><div><h2>راء · مساحة العمل الخاصة</h2><p>ناقش الفرص، طوّر مشاريعك، وراجع قراراتك.</p></div></section>');
+  pg.prepend(header);pg.insertBefore(chatCard,memoryCard);
+  chatCard.querySelector('h2').textContent='على ماذا نعمل اليوم؟';
+  const quick=h('<div class="raa-owner-quick"><button type="button" class="btn sm">قيّم فرصة تعاون</button><button type="button" class="btn sm">حوّل مشروعًا إلى عرض</button><button type="button" class="btn sm">رتّب أولوياتي</button></div>');
+  chatCard.querySelector('h2').after(quick);
+  const prompts=['ساعدني على تقييم فرصة تعاون مع شركة؛ اسألني عن التفاصيل اللازمة.','اختر مشروعًا مناسبًا لمقترح تعاون، ولا تفترض نتائج غير مثبتة.','ساعدني على ترتيب أولويات عملي بناءً على المعلومات المتاحة واسألني عما ينقصك.'];
+  [...quick.querySelectorAll('button')].forEach((b,i)=>{b.onclick=()=>{pg.querySelector('#ai-question').value=prompts[i];pg.querySelector('#ai-question').focus();};});
+  memoryCard.querySelector('h2').textContent='الذاكرة الخاصة لراء';
   const q=s=>pg.querySelector(s), turns=[];
   const call=async data=>{const r=await fetch('/api/guide',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+TOKEN},body:JSON.stringify({mode:'studio',...data})});const j=await r.json();if(!r.ok)throw Error(r.status===429?'بلغت حد الاستخدام المجاني مؤقتًا.':'تعذر الاتصال بالمساعد.');return j;};
   const status=s=>{q('#ai-status').textContent=s;};
   q('#ai-save').disabled=true;
   call({action:'memory'}).then(j=>{q('#ai-memory').value=j.text;q('#ai-save').disabled=false;}).catch(()=>status('تعذر تحميل الذاكرة؛ لم تُعدّل بياناتك.'));
   q('#ai-save').onclick=async()=>{q('#ai-save').disabled=true;try{await call({action:'memory',text:q('#ai-memory').value});status('تم حفظ الذاكرة.');}catch(e){status(e.message);}finally{q('#ai-save').disabled=false;}};
-  q('#ai-send').onclick=async()=>{const question=q('#ai-question').value.trim();if(!question)return;q('#ai-send').disabled=true;q('#ai-clear').disabled=true;status('جارٍ استرجاع البيانات وتحليل السؤال…');try{const j=await call({question,history:turns,useMemory:q('#ai-use-memory').checked});turns.push({role:'user',content:question},{role:'assistant',content:j.answer});if(turns.length>6)turns.splice(0,turns.length-6);q('#ai-result').textContent+=(q('#ai-result').textContent?'\n\n':'')+'أنت: '+question+'\n\n'+j.answer;q('#ai-question').value='';status('تمت الإجابة.');}catch(e){status(e.message);}finally{q('#ai-send').disabled=false;q('#ai-clear').disabled=false;}};
+  q('#ai-send').classList.add('pri');
+  q('#ai-send').onclick=async()=>{const question=q('#ai-question').value.trim();if(!question)return;q('#ai-send').disabled=true;q('#ai-clear').disabled=true;status('جارٍ استرجاع البيانات وتحليل السؤال…');try{const j=await call({question,history:turns,useMemory:q('#ai-use-memory').checked});turns.push({role:'user',content:question},{role:'assistant',content:j.answer});if(turns.length>6)turns.splice(0,turns.length-6);const own=h('<div class="raa-owner-turn visitor"><b>أنت</b><p></p></div>'),reply=h('<div class="raa-owner-turn assistant"><b>راء</b><p></p></div>');own.querySelector('p').textContent=question;reply.querySelector('p').textContent=j.answer.replace(/\*\*/g,'');q('#ai-result').append(own,reply);q('#ai-question').value='';status('تمت الإجابة.');}catch(e){status(e.message);}finally{q('#ai-send').disabled=false;q('#ai-clear').disabled=false;}};
   q('#ai-clear').onclick=()=>{turns.length=0;q('#ai-result').textContent='';status('محادثة جديدة.');};
 }
 function pHome(pg) {
