@@ -33,6 +33,10 @@ try{
   const hidden=g.corpus(source.replace('data-s="hom"','data-s="hom" data-hidden="true"'));
   assert(!hidden.some(d=>d.project==='hom'));
   assert.equal((await call(null,false,'GET'))[1].ready,true);
+  delete process.env.AI_GATEWAY_API_KEY;
+  assert.equal((await call(null,false,'GET'))[1].ready,false);
+  assert.equal((await call(null,false,'GET',{'x-vercel-oidc-token':'test-runtime-token'}))[1].ready,true);
+  process.env.AI_GATEWAY_API_KEY='mock-not-real';
   assert.equal((await call({mode:'studio',question:'hello'}))[0],401);
   assert.equal((await call({action:'memory',text:'evil'}))[0],403);
   assert.equal((await call({question:'test'},false,'POST',{origin:'https://other.test'}))[0],403);
