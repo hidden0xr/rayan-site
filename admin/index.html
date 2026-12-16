@@ -318,6 +318,7 @@ details.grp>summary .pill{font-weight:500}
 
 <div class="toasts" id="toasts"></div>
 
+<script src="/admin/cms-tools.js"></script>
 <script>
 (() => {
 'use strict';
@@ -365,6 +366,7 @@ const api = async (a, body) => {
   if (!r.ok) { const e = new Error(j.error || ('HTTP ' + r.status)); e.status = r.status; throw e; }
   return j;
 };
+CMSTools.configure(api);
 
 /* ---------- toasts ---------- */
 const toast = (m, kind = 'ok', ms = 2800) => { const t = h(`<div class="toast ${kind}">${I(kind === 'bad' ? 'alert' : 'check')}<span></span></div>`); t.querySelector('span').textContent = m; $('#toasts').append(t); setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = 0; setTimeout(() => t.remove(), 300); }, ms); };
@@ -432,10 +434,13 @@ function collectOn(d) {
   $$('body *', d).forEach(el => {
     if (el.closest('script,style,svg,template,.stage')) return;
     if (el.hasAttribute('data-en')) out.push({ el, kind: 'html', ar: () => el.innerHTML.trim(), en: () => el.getAttribute('data-en'), setAr: v => { el.innerHTML = v; }, setEn: v => el.setAttribute('data-en', v) });
-    else if (!el.children.length && el.textContent.trim() && !el.closest('[data-en]') && !['TITLE', 'OPTION'].includes(el.tagName))
-      out.push({ el, kind: 'plain', ar: () => el.textContent.trim(), setAr: v => { el.textContent = v; } });
-    if (el.hasAttribute('data-en-label')) out.push({ el, kind: 'label', ar: () => el.getAttribute('aria-label') || '', en: () => el.getAttribute('data-en-label'), setAr: v => el.setAttribute('aria-label', v), setEn: v => el.setAttribute('data-en-label', v) });
-    if (el.hasAttribute('data-en-ph')) out.push({ el, kind: 'ph', ar: () => el.getAttribute('placeholder') || '', en: () => el.getAttribute('data-en-ph'), setAr: v => el.setAttribute('placeholder', v), setEn: v => el.setAttribute('data-en-ph', v) });
+    else if (!el.children.length && el.textContent.trim() && !el.closest('[data-en]') && !['TITLE', 'OPTION'].includes(el.tagName)) {
+      if (/\p{L}/u.test(el.textContent) && !/^https?:|^mailto:|^tel:|^\S+@\S+$/i.test(el.textContent.trim())) out.push({el,kind:'localized',ar:()=>el.textContent.trim(),en:()=>el.dataset.en||el.textContent.trim(),setAr:v=>{el.textContent=v},setEn:v=>{el.dataset.en=esc(v)}});
+      else out.push({ el, kind: 'plain', ar: () => el.textContent.trim(), setAr: v => { el.textContent = v; } });
+    }
+    if (el.hasAttribute('alt') && el.getAttribute('alt')) out.push({el,kind:'alt',ar:()=>el.alt,en:()=>el.dataset.enAlt||'',setAr:v=>el.alt=v,setEn:v=>el.dataset.enAlt=v});
+    if (el.hasAttribute('aria-label')) out.push({ el, kind: 'label', ar: () => el.getAttribute('aria-label') || '', en: () => el.getAttribute('data-en-label') || el.getAttribute('aria-label'), setAr: v => el.setAttribute('aria-label', v), setEn: v => el.setAttribute('data-en-label', v) });
+    if (el.hasAttribute('placeholder')) out.push({ el, kind: 'ph', ar: () => el.getAttribute('placeholder') || '', en: () => el.getAttribute('data-en-ph') || el.getAttribute('placeholder'), setAr: v => el.setAttribute('placeholder', v), setEn: v => el.setAttribute('data-en-ph', v) });
   });
   return out;
 }
@@ -447,6 +452,7 @@ const PAGES = [
   ['live', 'التعديل المباشر', 'wand', 'مباشر'],
   ['content', 'المحتوى', 'text', 'المحتوى'],
   ['design', 'التصميم والحركة', 'palette', 'التصميم'],
+  ['projects', 'المشاريع', 'image'],
   ['media', 'الصور', 'image'],
   ['links', 'الروابط والظهور', 'globe'],
   ['companies', 'روابط الشركات', 'send'],
@@ -480,7 +486,7 @@ function go(k) {
   $$('#sideNav button, #tabbar button').forEach(b => b.setAttribute('aria-current', b.dataset.p === cur || (b.dataset.p === 'more' && PAGES.findIndex(p => p[0] === cur) >= 4)));
   $('#pgTitle').innerHTML = esc(pg[1]);
   const box = $('#pages'); box.innerHTML = ''; const page = h('<div class="page"></div>'); box.append(page);
-  ({ home: pHome, live: pLive, content: pContent, design: pDesign, media: pMedia, links: pLinks, companies: pCompanies, history: pHistory, settings: pSettings, files: pFiles })[cur](page);
+  ({ home: pHome, live: pLive, content: pContent, design: pDesign, projects: pProjects, media: pMedia, links: pLinks, companies: pCompanies, history: pHistory, settings: pSettings, files: pFiles })[cur](page);
   scrollTo(0, 0);
   if (cur !== 'live') mountFrame($('#frame'));
 }
@@ -529,6 +535,9 @@ function pLive(pg) {
 
 /* ----- content ----- */
 function pContent(pg) {
+  const tr=h('<div class="card"><button class="btn sm" type="button">تهيئة الترجمة التلقائية AR → EN</button><small class="mute" role="status"></small></div>');pg.append(tr);
+  $('button',tr).onclick=async()=>{const m=$('small',tr);m.textContent='جاري التهيئة…';try{await CMSTools.init();m.textContent='جاهزة';}catch(e){m.textContent=e.message;}};
+
   pg.append(h(`<div class="search">${I('search')}<input type="search" id="q" placeholder="ابحث في نصوص الموقع… (عربي أو English)"></div>`));
   pg.append(h(`<p class="mute" style="font-size:13px;margin:10px 2px 0">كل نص بلغتيه. استخدم <code>&lt;em&gt;</code> للكلمة المميزة و <code>&lt;br&gt;</code> لسطر جديد.</p>`));
   const groups = {}; items.forEach((it, i) => { const [g, o] = groupOf(it.el); (groups[g] = groups[g] || { o, list: [] }).list.push(i); });
@@ -554,14 +563,20 @@ function pContent(pg) {
 const grow = t => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 360) + 'px'; };
 function itemCard(i) {
   const it = items[i];
-  const tag = it.kind === 'label' ? 'وصف لقارئ الشاشة' : it.kind === 'ph' ? 'نص داخل خانة البحث' : it.kind === 'plain' ? 'نص واحد للغتين' : '';
+  const tag = it.kind === 'alt' ? 'وصف الصورة' : it.kind === 'label' ? 'وصف لقارئ الشاشة' : it.kind === 'ph' ? 'نص داخل خانة البحث' : it.kind === 'plain' ? 'نص واحد للغتين' : '';
   const c = h(`<div class="it">${tag ? `<div class="tag"><span class="pill">${tag}</span></div>` : ''}
     <label class="f"><span class="lang">AR</span> عربي</label><textarea rows="1" data-l="ar"></textarea>
     ${it.en ? '<label class="f"><span class="lang">EN</span> English</label><textarea rows="1" dir="ltr" data-l="en"></textarea>' : ''}</div>`);
   const ta = $('[data-l=ar]', c), te = $('[data-l=en]', c); ta.value = it.ar(); if (te) te.value = it.en();
   const a0 = ta.value, e0 = te ? te.value : '';
-  const sync = () => { it.setAr(ta.value); if (te) it.setEn(te.value); c.classList.toggle('chg', ta.value !== a0 || (te && te.value !== e0)); touch(); livePatch(i); };
-  ta.oninput = () => { grow(ta); sync(); }; if (te) te.oninput = () => { grow(te); sync(); };
+  const status = h('<small class="mute" role="status"></small>'); c.append(status);
+  const key = CMSTools.keyFor(it.el,it.kind);
+  const changed = () => { c.classList.toggle('chg', ta.value !== a0 || (te && te.value !== e0)); touch(); reloadFrame(); };
+  ta.oninput = () => {
+    grow(ta); it.setAr(ta.value); changed();
+    if (te) CMSTools.pair({key,value:ta.value,html:it.kind==='html',set:v=>{it.setEn(v);te.value=v;grow(te);},feedback:v=>status.textContent=v,done:changed});
+  };
+  if (te) te.oninput = () => { const ok=CMSTools.manual(key,te.value,ta.value); grow(te); it.setEn(te.value); status.textContent=ok?'تم اعتماد الإنجليزية يدويًا':'الإنجليزية مطلوبة'; changed(); };
   const li = it.el.closest('li');
   if (li && it.kind !== 'label') {
     const r = h(`<div class="acts"><button class="btn sm" data-a="dup">${I('copy')}نسخ البند</button><button class="btn sm" data-a="up" aria-label="لفوق">${I('up')}</button><button class="btn sm" data-a="down" aria-label="لتحت">${I('down')}</button><button class="btn sm bad" data-a="del">${I('trash')}حذف</button></div>`);
@@ -576,6 +591,7 @@ function itemCard(i) {
   return c;
 }
 
+function pProjects(pg) { CMSTools.projectManager({doc,h,$,$$,changes,S,encodeImage,fileUrl,refresh,touch,reload:reloadFrame,collect,go,toast,api}, pg); }
 /* ----- design ----- */
 const PRESETS = [
   ['الأصلي', 'ليل مكة وعنبر الإنارة', {}],
@@ -692,11 +708,19 @@ function pLinks(pg) {
   pg.append(c);
   pg.append(h('<h4 class="sec">الظهور في جوجل والمشاركة</h4>'));
   const s = h('<div class="card"></div>');
-  const meta = (sel, attr, label, ltr, big) => { const el = $(sel, doc); if (!el) return; const w = h(`<div><label class="f">${label}</label>${big ? '<textarea rows="3"></textarea>' : '<input type="text">'}</div>`); const i = $('input,textarea', w); if (ltr) i.dir = 'ltr'; i.value = attr ? el.getAttribute(attr) : el.textContent; i.oninput = () => { attr ? el.setAttribute(attr, i.value) : (el.textContent = i.value); touch(); }; s.append(w); };
-  meta('title', null, '<span class="lang">AR</span> عنوان الصفحة');
-  meta('meta[name="x-title-en"]', 'content', '<span class="lang">EN</span> Page title', true);
-  meta('meta[name=description]', 'content', '<span class="lang">AR</span> الوصف', false, true);
-  meta('meta[name="x-description-en"]', 'content', '<span class="lang">EN</span> Description', true, true);
+  const meta = (sel, attr, label, ltr, big) => { const el = $(sel, doc); if (!el) return; const w = h(`<div><label class="f">${label}</label>${big ? '<textarea rows="3"></textarea>' : '<input type="text">'}</div>`); const i = $('input,textarea', w); if (ltr) i.dir = 'ltr'; i.value = attr ? el.getAttribute(attr) : el.textContent; i.oninput = () => { attr ? el.setAttribute(attr, i.value) : (el.textContent = i.value); touch(); }; s.append(w); return [i,el]; };
+  const linkPair=(ar,en,og)=>{
+    if(!ar||!en)return;
+    const [a,ae]=ar,[b,be]=en,key=CMSTools.keyFor(ae,'meta');
+    const status=h('<small class="mute" role="status"></small>');s.append(status);
+    const original=a.oninput; a.oninput=()=>{original(); if(og) $(og,doc)?.setAttribute('content',a.value);
+      CMSTools.pair({key,value:a.value,set:v=>{b.value=v;be.setAttribute('content',v);},feedback:v=>status.textContent=v,done:touch});};
+    const old=b.oninput;b.oninput=()=>{const ok=CMSTools.manual(key,b.value,a.value);old();status.textContent=ok?'تم اعتماد الإنجليزية يدويًا':'الإنجليزية مطلوبة';};
+  };
+  linkPair(meta('title', null, '<span class="lang">AR</span> عنوان الصفحة'),
+    meta('meta[name="x-title-en"]', 'content', '<span class="lang">EN</span> Page title', true),'meta[property="og:title"]');
+  linkPair(meta('meta[name=description]', 'content', '<span class="lang">AR</span> الوصف', false, true),
+    meta('meta[name="x-description-en"]', 'content', '<span class="lang">EN</span> Description', true,true),'meta[property="og:description"]');
   meta('meta[property="og:title"]', 'content', 'عنوان المشاركة (واتساب، X، لينكدإن)');
   meta('meta[property="og:description"]', 'content', 'وصف المشاركة', false, true);
   pg.append(s);
@@ -711,7 +735,7 @@ function pCompanies(pg) {
   let list = []; try { list = JSON.parse(el.textContent || '[]'); } catch (e) { list = []; }
   const save = () => { el.textContent = JSON.stringify(list).replace(/</g, '\\u003c'); touch(); };
   const slugify = v => String(v || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
-  const projs = $$('.hud__p--proj', doc).map(p => [p.dataset.s, ($('.hud__t', p) || p).textContent.trim()]);
+  const projs = $$('.hud__p--proj', doc).filter(p=>p.dataset.hidden!=='true').map(p => [p.dataset.s, ($('.hud__t', p) || p).textContent.trim()]);
   pg.append(h('<p class="mute" style="margin-top:0">لكل شركة تراسلها سوّ لها رابط خاص. الموقع يرحّب بفريقها باسمه، ويعرض رسالتك لهم، ويودّيهم للمشروع الأقرب لشغلهم. الاسم بس، بدون شعار. الرابط يشتغل بعد ما تنشر.</p>'));
   const box = h('<div></div>'); pg.append(box);
   const draw = () => {
@@ -739,6 +763,13 @@ function pCompanies(pg) {
           if (k === 'name_en' && (!f.slug || f.slug === slugify(f.name_en))) { f.slug = slugify(v); $('[data-k=slug]', c).value = f.slug; }
           f[k] = k === 'slug' ? v : v; head(); save(); };
       });
+      for (const k of ['name','note']) {
+        const a=$('[data-k='+k+']',c), b=$('[data-k='+k+'_en]',c), key=CMSTools.keyFor(f,k);
+        const status=h('<small class="mute" role="status"></small>');c.append(status);
+        const oldA=a.oninput, oldB=b.oninput;
+        a.oninput=a.onchange=()=>{oldA();CMSTools.pair({key,value:a.value,set:v=>{b.value=v;oldB();},feedback:v=>status.textContent=v,done:save});};
+        b.oninput=b.onchange=()=>{const ok=CMSTools.manual(key,b.value,a.value);oldB();status.textContent=ok?'تم اعتماد الإنجليزية يدويًا':'الإنجليزية مطلوبة';};
+      }
       $('[data-k=slug]', c).onblur = e => { e.target.value = f.slug = slugify(e.target.value); head(); save(); };
       head();
       c.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
@@ -855,7 +886,12 @@ const post = m => { try { iframe && iframe.contentWindow && iframe.contentWindow
 addEventListener('message', e => {
   if (!iframe || e.source !== iframe.contentWindow) return; const d = e.data || {};
   if (d.adm === 'ready') { post({ adm: 'edit', on: editMode }); }
-  if (d.adm === 'edited') { const it = items[d.i]; if (!it) return; if (d.lang === 'en' && it.setEn) it.setEn(d.html); else it.setAr(d.html); touch(); }
+  if (d.adm === 'edited') {
+    const it = items[d.i]; if (!it) return;
+    const E=d.lang==='en' && it.setEn, key=CMSTools.keyFor(it.el,it.kind);
+    if(E) it.setEn(d.html); else it.setAr(d.html); touch();
+    if(it.setEn) CMSTools.pair({key,value:d.html,from:E?'en':'ar',html:it.kind==='html',set:E?it.setAr:it.setEn,feedback:v=>{if(v.startsWith('تعذر'))toast(v,'bad',5000)},done:()=>{touch();livePatch(d.i)}});
+  }
 });
 function livePatch(i) { const it = items[i]; if (!it || !(it.kind === 'html' || it.kind === 'plain')) return; post({ adm: 'text', i, lang: 'ar', html: it.kind === 'plain' ? esc(it.ar()) : it.ar() }); if (it.en) post({ adm: 'text', i, lang: 'en', html: it.en() }); }
 function livePatchTheme() { const vars = {}; Object.keys(cssRoot).forEach(k => vars[k] = theme[k] || cssRoot[k]); post({ adm: 'vars', vars }); }
@@ -888,10 +924,12 @@ $('#pubBtn').onclick = () => {
     const go2 = $('#pubGo', s), steps = $('.steps', s); s.dataset.busy = 1; go2.disabled = true; steps.classList.remove('hide');
     const st = (k, state) => { const li = $(`[data-s="${k}"]`, steps); li.classList.toggle('on', state === 'on'); li.classList.toggle('done', state === 'done'); const sp = li.firstElementChild; if (state === 'on') sp.outerHTML = '<span class="spin"></span>'; if (state === 'done') sp.outerHTML = `<span>${I('check')}</span>`; };
     try {
+      await CMSTools.finish();
+      if ($('#pages input:invalid')) throw Error('تحقق من الروابط قبل النشر');
       st('up', 'on'); const paths = Object.keys(changes), files = { ...S.files }; let n = 0;
       for (const p of paths) { const c = changes[p]; $('.n', steps).textContent = `${++n}/${paths.length}`; const r = await api('upload', { path: p, type: c.type, ...(c.b64 != null ? { b64: c.b64 } : { text: c.text }) }); files[p] = r.url; }
       st('up', 'done'); st('pub', 'on');
-      await api('publish', { source: serialize(doc), files, msg: $('#pubMsg', s).value.trim() || 'تحديث من الاستوديو' });
+      await api('publish', { source: serialize(doc), files, expectedVersion: S.version, msg: $('#pubMsg', s).value.trim() || 'تحديث من الاستوديو' });
       st('pub', 'done'); st('ok', 'done');
       Object.keys(changes).forEach(k => delete changes[k]);
       setTimeout(async () => { s.remove(); await boot(); toast('انتشر ✓ الموقع يتحدث خلال ١٠ ثواني'); }, 900);

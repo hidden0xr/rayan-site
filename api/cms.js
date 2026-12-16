@@ -5,7 +5,7 @@
 //   publish   POST {source, files, msg}       → {ts}       (a new version: the page shows it within ~10 s)
 //   restore   POST {ts}                       → {ts}       (publishes an old version again, as a new one)
 //   password  POST {old, next}                → {ok}
-const { effective, store, versions, current, baseSource, passwordCheck, passwordSet, sign, tokenOk, send, readBody, vKey } = require('./_lib');
+const { previewReady, effective, store, versions, current, baseSource, passwordCheck, passwordSet, sign, tokenOk, send, readBody, vKey } = require('./_lib');
 
 const SAFE = /^[a-zA-Z0-9][a-zA-Z0-9._\-/]{0,180}$/;
 const auth = req => tokenOk((req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
@@ -36,6 +36,49 @@ module.exports = async (req, res) => {
         versions: await Promise.all(v.slice(0, 30).map(async b => { try { const j = JSON.parse(await store.get(b.url)); return { ts: j.ts, msg: j.msg || '', n: Object.keys(j.files || {}).length }; } catch (e) { return { ts: vKey(b), msg: '' }; } }))
       });
     }
+    if (a === 'translate' && req.method === 'POST') {
+      const {text, source, target} = await readBody(req);
+      if (!['ar','en'].includes(source) || !['ar','en'].includes(target) || source===target || typeof text!=='string' || text.length>12000)
+        return send(res,400,{error:'Invalid translation request'});
+      const key=process.env.STUDIO_TRANSLATION_API_KEY;
+      if(!key)return send(res,503,{error:'Hosted translation is not configured'});
+      try{
+        const r=await fetch('https://translation.googleapis.com/language/translate/v2?key='+encodeURIComponent(key),{
+          method:'POST',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(10000),
+          body:JSON.stringify({q:text,source,target,format:'text'})
+        });
+        if(!r.ok)return send(res,502,{error:'Translation service returned an error'});
+        const value=(await r.json())?.data?.translations?.[0]?.translatedText;
+        if(typeof value!=='string'||(text.trim()&&!value.trim()))return send(res,502,{error:'Translation service returned no text'});
+        return send(res,200,{text:value});
+      }catch{return send(res,502,{error:'Translation service unavailable'});}
+    }
+    if (a === 'capture' && req.method === 'POST') {
+      const {url, device} = await readBody(req);
+      const token = process.env.BROWSERLESS_TOKEN;
+      if (!token) return send(res, 503, {error:'Screenshot provider is not configured'});
+      let target;
+      try { target = new URL(url); } catch { return send(res,400,{error:'Invalid HTTPS URL'}); }
+      const allowed = (process.env.CAPTURE_ALLOWED_HOSTS || '').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
+      if (target.protocol !== 'https:' || target.username || target.password || target.port || !allowed.includes(target.hostname) ||
+          !/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/i.test(target.hostname)) return send(res,403,{error:'Project host is not approved for screenshots'});
+      const viewport = device === 'phone' ? {width:390,height:844,deviceScaleFactor:1} : {width:1440,height:900,deviceScaleFactor:1};
+      let response;
+      try {
+        response = await fetch('https://production-sfo.browserless.io/screenshot?token='+encodeURIComponent(token), {
+          method:'POST', headers:{'Content-Type':'application/json'}, signal:AbortSignal.timeout(18000),
+          body:JSON.stringify({url:target.href, viewport, options:{type:'jpeg',quality:78},gotoOptions:{waitUntil:'domcontentloaded'}})
+        });
+      } catch { return send(res,502,{error:'Screenshot service did not respond'}); }
+      if(!response.ok || !/^image\/jpeg/i.test(response.headers.get('content-type')||'')) { await response.body?.cancel(); return send(res,502,{error:'Screenshot service could not capture this page'}); }
+      const reader=response.body.getReader();const parts=[];let size=0;
+      while(true){ const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>2200000){await reader.cancel();return send(res,413,{error:'Screenshot too large'});}parts.push(Buffer.from(value));}
+      const buffer=Buffer.concat(parts);
+      if(buffer[0]!==255 || buffer[1]!==216)return send(res,502,{error:'Invalid screenshot'});
+      return send(res,200,{b64:buffer.toString('base64')});
+    }
+    if (!previewReady && ['upload','publish','restore','password'].includes(a)) return send(res,503,{error:'Isolated preview storage is not configured'});
+
     if (a === 'upload' && req.method === 'POST') {
       const { path: p, b64, text, type } = await readBody(req);
       if (!p || !SAFE.test(p) || p.includes('..')) return send(res, 400, { error: 'مسار غير صالح' });
@@ -45,7 +88,11 @@ module.exports = async (req, res) => {
       return send(res, 200, { url: r.url });
     }
     if (a === 'publish' && req.method === 'POST') {
-      const { source, files, msg } = await readBody(req);
+      const { source, files, msg, expectedVersion } = await readBody(req);
+      if (expectedVersion !== undefined) {
+        const latest = await current();
+        if (+expectedVersion !== (latest?.ts || 0)) return send(res,409,{error:'A newer version exists. Reload Studio before publishing.'});
+      }
       if (typeof source !== 'string' || source.length < 200 || !/<html/i.test(source)) return send(res, 400, { error: 'الصفحة غير صالحة' });
       const clean = {};
       for (const [p, u] of Object.entries(files || {})) if (SAFE.test(p) && /^https?:\/\//.test(u)) clean[p] = u;

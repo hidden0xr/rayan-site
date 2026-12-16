@@ -36,7 +36,8 @@ const SHOTS = {
   eco:    [['eco-dash', 'desk', 0, 0, 0, 0, 0, 0], ['eco-sim', 'desk', 1350, 520, -1000, -22, 0, 1], ['eco-ana', 'desk', -1380, -480, -900, 20, 0, 2]]
 };
 const SIZE = { desk: [1600, 1000], phone: [440, 952], crop: [960, 480] };
-const PJ = Object.keys(SHOTS);
+Object.assign(SHOTS, window.PROJECT_SHOTS || {});
+const PJ = (window.PROJECT_ORDER || Object.keys(SHOTS)).filter(k => P[k] && panels[k]);
 // v21: the site's accent (theme colour from the admin panel) also lights the dust between projects
 const AMBER = getComputedStyle(document.documentElement).getPropertyValue('--amber').trim() || '#ffae3b';
 const BG = { intro: '#05070d', f: '#080c17', end: '#05070d' };

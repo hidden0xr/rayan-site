@@ -7,7 +7,7 @@
 
   // open one screen of a project, live, in full screen
   let back = null;
-  window.openApp = (k, vi = 0, si = 0) => { const st = S()[k]; if (!st) return; back = document.activeElement; st.show(vi, si); st.full(true); };
+  window.openApp = (k, vi = 0, si = 0) => { if (P[k]?.external) { if (P[k].live) window.open(P[k].live,'_blank','noopener,noreferrer'); else document.getElementById('dossier-'+k)?.showModal(); return; } const st = S()[k]; if (!st) return; back = document.activeElement; st.show(vi, si); st.full(true); };
   // leaving full screen: give focus back without letting the page jump to the hidden stage
   document.addEventListener('full', e => {
     if (e.detail) return;
@@ -17,7 +17,7 @@
 
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-study],[data-open],[data-close]'); if (!b) return;
-    if (b.dataset.study) { const d = $('#dossier-' + b.dataset.study); d.showModal(); d.scrollTop = 0; return; }
+    if (b.dataset.study) { const d = $('#dossier-' + b.dataset.study); if (!d) return; d.showModal(); d.scrollTop = 0; return; }
     if (b.dataset.open) return openApp(b.dataset.open);
     if (b.hasAttribute('data-close')) b.closest('dialog').close();
   });
@@ -137,7 +137,8 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-goto
     raqeeb: [['raq-main', 'd', 0, 0], ['raq-low', 'w', -1, -1]],
     eco: [['eco-dash', 'd', 0, 0], ['eco-sim', 'd', 0, 1], ['eco-ana', 'd', 0, 2]]
   };
-  const order = Object.keys(SH);
+  Object.entries(window.PROJECT_SHOTS || {}).forEach(([k, rows]) => { SH[k] = rows.map(r => [r[0], {desk:'d',phone:'p',crop:'w'}[r[1]],r[6],r[7]]); });
+  const order = window.PROJECT_ORDER || Object.keys(SH);
   const cap = (k, vi, si) => { const v = P[k] && P[k].views && P[k].views[vi], s = v && v.s[si]; return s ? (en() ? s[2] : s[1]) : ''; };
   const clones = [], live = [];
   const swap = () => { const E = en(); clones.forEach(c => { if (c.dataset.ar != null) c.innerHTML = E ? c.dataset.en : c.dataset.ar; }); live.forEach(f => f()); };
@@ -181,8 +182,8 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-goto
     // what next: try it, or the next case
     const nx = order[(order.indexOf(k) + 1) % order.length], nd = $('#dossier-' + nx), nhp = $(`.hud__p[data-s="${nx}"]`);
     const end = document.createElement('div'); end.className = 'cs__end';
-    const go = document.createElement('button'); go.type = 'button'; go.className = 'cs__btn cs__btn--main'; go.dataset.open = k; go.appendChild(T('ادخل التطبيق وجرّبه', 'Enter the app and try it')); end.appendChild(go);
-    if (nd && nhp) {
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'cs__btn cs__btn--main'; go.dataset.open = k; go.appendChild(T('ادخل التطبيق وجرّبه', 'Enter the app and try it')); if (!P[k]?.external || P[k].live) end.appendChild(go);
+    if (nd && nhp && nx !== k) {
       const nb = document.createElement('button'); nb.type = 'button'; nb.className = 'cs__next'; nb.dataset.study = nx;
       const sm = document.createElement('small'); sm.appendChild(T('المشروع التالي', 'Next case')); nb.appendChild(sm);
       nb.appendChild(TT($('.hud__t', nhp))); nb.style.setProperty('--nac', getComputedStyle(nhp).getPropertyValue('--cac'));

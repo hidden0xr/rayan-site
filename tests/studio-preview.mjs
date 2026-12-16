@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+process.env.VERCEL_ENV='preview';
+delete process.env.PREVIEW_BLOB_READ_WRITE_TOKEN;
+delete process.env.PREVIEW_SESSION_SECRET;
+delete process.env.BLOB_MOCK_DIR;
+process.env.BLOB_READ_WRITE_TOKEN='production-token-must-not-be-used';
+process.env.SESSION_SECRET='production-secret-must-not-be-used';
+const {previewReady,store,versions,tokenOk}=createRequire(import.meta.url)('../api/_lib.js');
+assert.equal(previewReady,false);
+assert.deepEqual(await versions(),[]);
+await assert.rejects(store.put('site/v/test/manifest.json','test'),/Preview Blob/);
+assert.equal(tokenOk('anything'),false);
+console.log('PASS: preview has no production Blob or signing-secret fallback.');
