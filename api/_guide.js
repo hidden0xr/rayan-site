@@ -80,8 +80,9 @@ function sanitizeReply(value,docs){
   const used=new Set([...answer.matchAll(/\[([a-z0-9-]{1,80})\]/gi)].map(m=>m[1]));
   return {answer:answer.replace(/\[([a-z0-9-]{1,80})\]/gi,(s,id)=>docs.some(d=>d.id===id)?s:''),evidence:docs.filter(d=>used.has(d.id)).map(({id,project,title})=>({id,project,title}))};
 }
-async function generate({question,turns,docs,owner,lang}){
-  const token=process.env.AI_GATEWAY_API_KEY||process.env.VERCEL_OIDC_TOKEN;
+const gatewayToken=req=>process.env.AI_GATEWAY_API_KEY||process.env.VERCEL_OIDC_TOKEN||(typeof req?.headers['x-vercel-oidc-token']==='string'?req.headers['x-vercel-oidc-token']:'');
+async function generate({question,turns,docs,owner,lang,req}){
+  const token=gatewayToken(req);
   if(!token)throw Object.assign(Error('Model authentication not configured'),{status:503});
   const perDoc=Math.floor(16000/Math.max(1,docs.length));
   const ctx=docs.map(d=>'['+d.id+'] '+d.title+'\n'+(d.text.length>perDoc?d.text.slice(0,Math.floor(perDoc*.65))+' … '+d.text.slice(-Math.floor(perDoc*.35)):d.text)).join('\n\n');
@@ -94,4 +95,4 @@ async function generate({question,turns,docs,owner,lang}){
   if(!r.ok)throw Object.assign(Error('AI provider unavailable'),{status:r.status===429?429:503});
   const j=await r.json();return {...sanitizeReply(j.choices?.[0]?.message?.content,docs),model:j.model||MODEL};
 }
-module.exports={corpus,retrieve,knowledge,generate,privateAuth,memoryGet,memorySave,sanitizeReply,MODEL};
+module.exports={corpus,retrieve,knowledge,generate,privateAuth,memoryGet,memorySave,sanitizeReply,gatewayToken,MODEL};

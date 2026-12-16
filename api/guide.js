@@ -1,6 +1,6 @@
 'use strict';
 const {send}=require('./_lib');
-const {knowledge,retrieve,generate,privateAuth,memoryGet,memorySave,MODEL}=require('./_guide');
+const {knowledge,retrieve,generate,privateAuth,memoryGet,memorySave,gatewayToken,MODEL}=require('./_guide');
 const counters=new Map();
 function limited(req,owner){
   const key=(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0]+':'+owner;
@@ -12,7 +12,7 @@ function limited(req,owner){
 function read(req){return new Promise((resolve,reject)=>{if(req.body&&typeof req.body==='object'){try{if(JSON.stringify(req.body).length>24000)return reject(Error('too big'));return resolve(req.body)}catch{return reject(Error('invalid'))}}if(typeof req.body==='string'){try{if(req.body.length>24000)throw Error('too big');return resolve(JSON.parse(req.body))}catch(e){return reject(e)}}let n=0,b=[];req.on('data',x=>{n+=x.length;if(n>24000){reject(Error('too big'));return;}b.push(x)});req.on('end',()=>{try{resolve(JSON.parse(Buffer.concat(b).toString('utf8')))}catch(e){reject(e)}});req.on('error',reject);});}
 module.exports=async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
-  if(req.method==='GET')return send(res,200,{ready:!!(process.env.AI_GATEWAY_API_KEY||process.env.VERCEL_OIDC_TOKEN),model:MODEL});
+  if(req.method==='GET')return send(res,200,{ready:!!gatewayToken(req),model:MODEL});
   if(req.method!=='POST')return send(res,405,{error:'Method not allowed'});
   // Same-origin browsers only; no CORS / credentials shared with other websites.
   const origin=req.headers.origin,host=req.headers.host;
@@ -33,7 +33,7 @@ module.exports=async(req,res)=>{
     if(owner&&body.useMemory===true){
       const memory=await memoryGet();if(memory){const privateDocs=memory.split(/\n\s*\n/).map((s,i)=>({id:'private-'+i,title:'Owner notes',type:'private',text:s.slice(0,1600)}));context.push(...retrieve(privateDocs,q,3));}
     }
-    const result=await generate({question:q,turns:body.history,docs:context,owner,lang:body.lang==='en'?'English':'Arabic'});
+    const result=await generate({question:q,turns:body.history,docs:context,owner,lang:body.lang==='en'?'English':'Arabic',req});
     return send(res,200,result);
   }catch(e){return send(res,e.status||503,{error:e.status===429?'Free model limit reached. Try later.':'AI is temporarily unavailable. Please contact Rayan directly.'});}
 };
