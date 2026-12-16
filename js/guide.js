@@ -29,9 +29,11 @@ export function openGuide(){
     try{
       const r=await fetch('/api/guide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,history,lang:en?'en':'ar'}),signal:controller.signal});
       const j=await r.json();if(!r.ok)throw new Error(r.status===429?t('بلغنا حد الاستخدام المجاني. جرّب لاحقًا.','The free usage limit has been reached. Try later.'):t('المساعد غير متاح الآن. تواصل مع ريان مباشرة.','The assistant is unavailable. Contact Rayan directly.'));
-      status.textContent=j.answer;history.push({role:'user',content:q},{role:'assistant',content:j.answer});history=history.slice(-6);
+      const ids=new Map((j.evidence||[]).map((d,i)=>[d.id,i+1]));
+      status.textContent=j.answer.replace(/\*\*/g,'').replace(/\[([a-z0-9-]+)\]/gi,(m,id)=>ids.has(id)?' ['+ids.get(id)+']':'');
+      history.push({role:'user',content:q},{role:'assistant',content:j.answer});history=history.slice(-6);
       refs.replaceChildren();for(const d of j.evidence||[]){
-        const card=el('div','rf-guide-source'),label=el('span','',d.title);card.append(label);
+        const card=el('div','rf-guide-source'),label=el('span','',ids.get(d.id)+'. '+d.title);card.append(label);
         if(d.project&&document.getElementById('dossier-'+d.project)){const b=el('button','',t('عرض دراسة المشروع ↗','Read the case study ↗'));b.type='button';b.onclick=()=>{dialog.close();document.getElementById('dossier-'+d.project).showModal();};card.append(b);}
         else if(d.id==='career'){const b=el('button','',t('عرض المسار ↗','View the journey ↗'));b.type='button';b.onclick=()=>{dialog.close();document.getElementById('path')?.scrollIntoView();};card.append(b);}
         refs.append(card);
