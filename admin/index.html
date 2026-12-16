@@ -266,6 +266,7 @@ details.grp>summary .pill{font-weight:500}
 .empty{padding:30px;text-align:center;color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .raa-owner-hero{display:flex;align-items:center;gap:15px;padding:19px;background:linear-gradient(135deg,#223347,#111c29);border:1px solid #4a5f73;border-radius:16px;margin-bottom:16px}.raa-owner-hero h2{font-size:20px;margin:0}.raa-owner-hero p{font-size:13px;color:var(--tx2);margin:5px 0 0}.raa-owner-mark{display:grid;place-items:center;flex:none;width:51px;height:51px;border-radius:11px 22px 22px 11px;background:var(--ac2);color:#152130;font-size:32px;font-weight:700}.raa-owner-quick{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 16px}.raa-owner #ai-result:empty{display:none}.raa-owner #ai-result{display:grid;gap:12px;margin-bottom:14px;max-height:50vh;overflow:auto;padding:3px}.raa-owner-turn{padding:12px 15px;border:1px solid #415267;border-radius:12px;background:#132030;white-space:pre-wrap;overflow-wrap:anywhere}.raa-owner-turn.visitor{background:#27364a;margin-inline-start:22px}.raa-owner-turn b{font-size:12px;color:var(--ac2)}.raa-owner-turn p{margin:5px 0 0;line-height:1.8;color:var(--tx)}.raa-owner textarea{min-width:0}.raa-owner #ai-status{font-size:12px;color:var(--tx2)}
+.raa-inbox-grid{display:grid;gap:14px;margin-top:16px}.raa-inbox-card{overflow-wrap:anywhere}.raa-inbox-card .raa-inbox-summary{white-space:pre-wrap;font-size:15px;line-height:1.8}.raa-inbox-card dl{display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:6px 12px;margin:14px 0;font-size:13px}.raa-inbox-card dt{color:var(--tx2)}.raa-inbox-card dd{margin:0;color:var(--tx);white-space:pre-wrap}.raa-inbox-card select{min-width:125px}.raa-inbox-card .raa-state{color:var(--ac2)}.nav .badge[hidden],#tabbar .badge[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -458,6 +459,7 @@ const PAGES = [
   ['links', 'الروابط والظهور', 'globe'],
   ['companies', 'روابط الشركات', 'send'],
   ['assistant', 'مساعد ريان AI', 'wand'],
+  ['inbox', 'طلبات راء', 'send'],
   ['history', 'النسخ المنشورة', 'clock'],
   ['settings', 'الإعدادات', 'gear'],
   ['files', 'الملفات (متقدم)', 'code']
@@ -474,6 +476,7 @@ function buildChrome() {
   $('#pvDesk').innerHTML = I('desk'); $('#pvPhone').innerHTML = I('phone'); $('#pvReload').innerHTML = I('reload'); $('#pvHide').innerHTML = I('side');
   $('#sideVer').textContent = S.version ? 'آخر نشر ' + ago(S.version) : 'النسخة الأصلية';
   if (localStorage.getItem('studio.pv') !== '0') $('#app').classList.add('with-pv');
+  startInboxPoll();
 }
 function openMore() {
   const s = h(`<div class="sheet"><div><div class="grab"></div><nav class="nav"></nav></div></div>`);
@@ -488,7 +491,7 @@ function go(k) {
   $$('#sideNav button, #tabbar button').forEach(b => b.setAttribute('aria-current', b.dataset.p === cur || (b.dataset.p === 'more' && PAGES.findIndex(p => p[0] === cur) >= 4)));
   $('#pgTitle').innerHTML = esc(pg[1]);
   const box = $('#pages'); box.innerHTML = ''; const page = h('<div class="page"></div>'); box.append(page);
-  ({ home: pHome, live: pLive, content: pContent, design: pDesign, projects: pProjects, media: pMedia, links: pLinks, companies: pCompanies, assistant: pAssistant, history: pHistory, settings: pSettings, files: pFiles })[cur](page);
+  ({ home: pHome, live: pLive, content: pContent, design: pDesign, projects: pProjects, media: pMedia, links: pLinks, companies: pCompanies, assistant: pAssistant, inbox: pInbox, history: pHistory, settings: pSettings, files: pFiles })[cur](page);
   scrollTo(0, 0);
   if (cur !== 'live') mountFrame($('#frame'));
 }
@@ -496,6 +499,42 @@ const ago = ts => { const s = (Date.now() - ts) / 1000; if (s < 60) return 'ال
 const fullDate = ts => new Date(ts).toLocaleString('ar-SA-u-nu-latn-ca-gregory', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 /* ================= pages ================= */
+let inboxTimer, inboxChecked=0, inboxLatest=null, inboxCount=0, inboxBusy=false;
+async function inboxAPI(action,extra={}){
+  const r=await fetch('/api/guide',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+TOKEN},body:JSON.stringify({mode:'studio',action,...extra})});if(!r.ok)throw Error('تعذر الوصول إلى الطلبات');return r.json();
+}
+function inboxBadge(n){
+  inboxCount=Number(n)||0;const b=$('#sideNav [data-p=inbox]');if(b){let mark=b.querySelector('.badge');if(!mark){mark=h('<span class="badge"></span>');b.append(mark);}mark.textContent=String(inboxCount);mark.hidden=!inboxCount;}
+  const more=$('#tabbar [data-p=more]');if(more){let m=more.querySelector('.badge');if(!m){m=h('<span class="badge"></span>');more.append(m);}m.textContent=String(inboxCount);m.hidden=!inboxCount;}
+}
+async function refreshInbox(force=false){
+  if(!TOKEN||document.hidden||inboxBusy||(!force&&Date.now()-inboxChecked<120000))return;
+  inboxBusy=true;inboxChecked=Date.now();
+  try{const j=await inboxAPI('inbox-summary');inboxBadge(j.newCount);if(inboxLatest!==null&&j.latest&&j.latest!==inboxLatest&&j.newCount>0){toast('وصل طلب جديد من راء');if('Notification' in window&&Notification.permission==='granted'&&localStorage.getItem('raa.notify')==='1'){try{new Notification('وصل طلب جديد من راء',{body:'افتح Studio لمراجعة الطلب'});}catch{}}if(cur==='inbox')document.querySelector('#raa-inbox-refresh')?.click();}inboxLatest=j.latest||'';}catch{}finally{inboxBusy=false;}
+}
+function startInboxPoll(){clearInterval(inboxTimer);refreshInbox(true);inboxTimer=setInterval(()=>refreshInbox(),120000);}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshInbox(true);});
+function pInbox(pg){
+  pg.append(h('<section class="raa-owner-hero"><span class="raa-owner-mark" aria-hidden="true">ر</span><div><h2>طلبات راء</h2><p>فرص وتنسيقات أرسلها الزوار بموافقتهم. أنت تحدد الخطوة التالية.</p></div></section>'));
+  const actions=h('<div class="row"><button id="raa-inbox-refresh" class="btn pri">تحديث الطلبات</button><button id="raa-notify" class="btn">تفعيل إشعارات المتصفح</button></div>'),status=h('<p role="status" class="empty">جارٍ تحميل الطلبات…</p>'),grid=h('<div class="raa-inbox-grid"></div>');
+  pg.append(actions,status,grid);
+  actions.querySelector('#raa-notify').onclick=async()=>{if(!('Notification' in window)){toast('متصفحك لا يدعم الإشعارات');return;}try{const p=await Notification.requestPermission();if(p==='granted'){localStorage.setItem('raa.notify','1');toast('تم تفعيل الإشعارات أثناء فتح Studio');}else toast('لم يُفعّل إذن الإشعارات');}catch{toast('تعذر تشغيل الإشعارات');}};
+  async function load(){
+    status.textContent='جارٍ تحميل الطلبات…';grid.replaceChildren();
+    try{const j=await inboxAPI('inbox-list');inboxBadge(j.newCount);status.textContent=j.total?j.newCount+' جديد · '+j.total+' طلب'+(j.total>60?' · عرض أحدث 60':''):'لا توجد طلبات حتى الآن. ستظهر هنا الطلبات التي يرسلها الزوار.';
+      const kinds={meeting:'موعد',project:'مشروع',hiring:'فرصة مهنية',collaboration:'تعاون',other:'تنسيق'},states={new:'جديد',reviewing:'قيد المراجعة',contacted:'تم التواصل',closed:'مغلق'};
+      for(const item of j.items||[]){
+        const card=h('<article class="card raa-inbox-card"><div class="row"><strong class="raa-kind"></strong><span class="pill raa-state"></span></div><p class="raa-inbox-summary"></p><dl></dl><div class="row"><select aria-label="حالة الطلب"></select><button class="btn sm">حفظ الحالة</button></div></article>');
+        card.querySelector('.raa-kind').textContent=kinds[item.kind]||'طلب';card.querySelector('.raa-state').textContent=states[item.state]||item.state;card.querySelector('.raa-inbox-summary').textContent=item.error?'تعذر قراءة الطلب المشفّر.':item.summary;
+        const dl=card.querySelector('dl');for(const [k,v] of [['الاسم / الجهة',item.name],['التوقيت المفضل',item.preferred],['وسيلة التواصل',item.contact],['تاريخ الاستلام',item.receivedAt?fullDate(item.receivedAt):''],['رقم الطلب',item.id]])if(v){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;dl.append(dt,dd);}
+        const select=card.querySelector('select');for(const [value,caption] of Object.entries(states)){const option=document.createElement('option');option.value=value;option.textContent=caption;select.append(option);}select.value=item.state;
+        card.querySelector('button').onclick=async()=>{try{await inboxAPI('inbox-state',{id:item.id,state:select.value});toast('تم تحديث حالة الطلب');load();}catch{toast('لم يتم تحديث الحالة','bad');}};
+        grid.append(card);
+      }
+    }catch{status.textContent='تعذر تحميل الطلبات. جرّب التحديث.';}
+  }
+  actions.querySelector('#raa-inbox-refresh').onclick=load;load();
+}
 function pAssistant(pg) {
   pg.append(h('<div class="card"><h2>مساعدك الخاص</h2><p>ناقش الفرص والمشاريع وخطط العمل. يسترجع المساعد أعمالك المنشورة ويمكنك إضافة ذاكرة خاصة. لا ينشر ولا يرسل رسائل بالنيابة عنك.</p><label for="ai-memory">الذاكرة الخاصة (حتى 12,000 حرف)</label><textarea id="ai-memory" rows="7" maxlength="12000" style="width:100%" placeholder="أهدافك، مبادراتك، ملاحظات العمل…"></textarea><button id="ai-save" class="btn" type="button">حفظ الذاكرة</button><p>لا تُدخل أسرارًا أو معلومات عملاء. عند تفعيل استخدام الذاكرة تُرسل المقاطع المرتبطة بالسؤال إلى المودل. تحفظ الذاكرة مشفّرة.</p></div>'));
   pg.append(h('<div class="card"><h2>ناقش قرارًا أو فرصة</h2><div id="ai-result" role="log" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere"></div><label for="ai-question">سؤالك</label><textarea id="ai-question" rows="4" maxlength="1000" style="width:100%" placeholder="قيّم فرصة تعاون أو اقترح مسارًا عمليًا لمشروع…"></textarea><label><input id="ai-use-memory" type="checkbox"> استخدم الذاكرة الخاصة لهذا السؤال</label><div><button id="ai-send" type="button" class="btn">اسأل المساعد</button> <button id="ai-clear" type="button" class="btn">محادثة جديدة</button></div><p id="ai-status" role="status"></p></div>'));
