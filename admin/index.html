@@ -696,6 +696,21 @@ function pMedia(pg) {
 
 /* ----- links + seo ----- */
 function pLinks(pg) {
+  const contact=$('#contact .end__btns',doc);
+  if(contact){
+    const w=h('<div class="card"><h4>وسيلة التواصل الرئيسية</h4><label class="f">رقم واتساب (مع رمز الدولة، بدون +)</label><input type="text" inputmode="numeric" dir="ltr" placeholder="9665XXXXXXXX"><p class="mute">يظهر زر واتساب أولًا، وتبقى بقية وسائل التواصل متاحة.</p><button class="btn pri" type="button">اعتماد واتساب</button></div>');
+    pg.append(w); const input=$('input',w);
+    let wa=$$('a[href]',contact).find(a=>/^https:\/\/wa\.me\/\d+/.test(a.getAttribute('href')));
+    if(wa)input.value=new URL(wa.href).pathname.replace(/\D/g,'');
+    $('button',w).onclick=()=>{
+      const n=input.value.replace(/[ +()-]/g,'');if(!/^\d{7,15}$/.test(n)){toast('أدخل رقمًا دوليًا صالحًا','bad');return;}
+      if(!wa){wa=doc.createElement('a');wa.className='btn';}
+      $$('a.btn--amber',contact).forEach(a=>{a.classList.remove('btn--amber');a.classList.add('btn--line');});
+      wa.href='https://wa.me/'+n;wa.target='_blank';wa.rel='noopener noreferrer';wa.classList.remove('btn--line');wa.classList.add('btn','btn--amber');wa.dataset.en='Contact me on WhatsApp';wa.textContent='تواصل معي على واتساب';
+      contact.prepend(wa);collect();touch();reloadFrame();go('links');toast('واتساب هو وسيلة التواصل الرئيسية في المسودة');
+    };
+  }
+
   pg.append(h('<h4 class="sec" style="margin-top:0">الروابط</h4>'));
   const c = h('<div class="card"></div>');
   $$('a[href]', doc).filter(a => !/^#/.test(a.getAttribute('href'))).forEach(a => {
@@ -929,7 +944,7 @@ $('#pubBtn').onclick = () => {
       st('up', 'on'); const paths = Object.keys(changes), files = { ...S.files }; let n = 0;
       for (const p of paths) { const c = changes[p]; $('.n', steps).textContent = `${++n}/${paths.length}`; const r = await api('upload', { path: p, type: c.type, ...(c.b64 != null ? { b64: c.b64 } : { text: c.text }) }); files[p] = r.url; }
       st('up', 'done'); st('pub', 'on');
-      await api('publish', { source: serialize(doc), files, expectedVersion: S.version, msg: $('#pubMsg', s).value.trim() || 'تحديث من الاستوديو' });
+      await api('publish', { source: serialize(doc), files, capturePlan: CMSTools.capturePlan(doc), expectedVersion: S.version, msg: $('#pubMsg', s).value.trim() || 'تحديث من الاستوديو' });
       st('pub', 'done'); st('ok', 'done');
       Object.keys(changes).forEach(k => delete changes[k]);
       setTimeout(async () => { s.remove(); await boot(); toast('انتشر ✓ الموقع يتحدث خلال ١٠ ثواني'); }, 900);

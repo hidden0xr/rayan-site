@@ -89,9 +89,12 @@ try {
   await ev("document.querySelector('#pubBtn').click();document.querySelector('#pubGo').click()");
   await sleep(1300);
   assert.match(draft,/data-custom="true"/);assert.match(draft,/data-hidden="true"/);assert.match(draft,/EN New project test/);assert.equal(uploads,1);assert.match(draft,/data-shots="\[\[/);
+  draft=draft.replace('<div class="end__btns">','<div class="end__btns"><a class="btn btn--line" href="https://wa.me/15550100100">WhatsApp</a>');
   await c('Page.navigate',{url:'https://portfolio.test/'});
   await sleep(1500);
   assert.equal(await ev('window.PROJECT_ORDER.length'),5);
+  assert.equal(await ev(`document.querySelector("#contact .end__btns a:first-child").classList.contains("btn--amber")`),true);
+  assert.equal(await ev(`document.querySelector("#contact .end__btns a:first-child").hostname`),'wa.me');
   assert.equal(await ev('document.querySelectorAll(".hud__p--proj").length'),5);
   assert.deepEqual(errors,[]);
   draft=draft.replace(/(data-custom="true"[\s\S]*?)data-hidden="true"/,'$1data-hidden="false"');
