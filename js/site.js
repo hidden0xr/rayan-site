@@ -177,8 +177,8 @@ if (!RM && 'IntersectionObserver' in window) {
 /* Public representative: load the actual chat interface only on demand. */
 {
   const launch=document.createElement('button');launch.id='rf-guide-launch';launch.type='button';launch.setAttribute('aria-haspopup','dialog');
-  const mark=document.createElement('span');mark.textContent='RF';mark.setAttribute('aria-hidden','true');
-  const label=document.createElement('span');launch.append(mark,label);const sync=()=>{label.textContent=document.documentElement.lang==='en'?'Ask my AI representative':'اسأل ممثّلي الرقمي';};sync();
+  const mark=document.createElement('span');mark.textContent='ر';mark.setAttribute('aria-hidden','true');
+  const label=document.createElement('span');launch.append(mark,label);const sync=()=>{label.textContent=document.documentElement.lang==='en'?'Talk to RAA · AI':'تحدث مع راء · AI';};sync();
   const style=document.createElement('link');style.rel='stylesheet';style.href='/css/guide.css';document.head.append(style);
   style.addEventListener('load',()=>document.body.append(launch),{once:true});
   addEventListener('langchange',sync);
