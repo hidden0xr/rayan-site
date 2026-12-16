@@ -63,7 +63,9 @@ try {
         body=JSON.stringify(a==='login'?{token:'test'}:a==='state'?{source:draft,files:{},version:0,versions:[]}:a==='publish'?(draft=JSON.parse(request.postData).source,{ts:123}):a==='upload'?(uploads++,{url:'https://portfolio.test/img/shots/wifada-dash.webp'}):{error:'not configured'});
       }else if(route==='/api/guide'){
         const data=JSON.parse(request.postData||'{}');
-        body=JSON.stringify(data.action==='memory'?{text:'Test owner notes',saved:true}:{answer:'Generated test response [case-raqeeb]',evidence:[{id:'case-raqeeb',project:'raqeeb',title:'Raqeeb 4.0'}]});
+        const result={answer:'Generated test response [case-raqeeb]',evidence:[{id:'case-raqeeb',project:'raqeeb',title:'Raqeeb 4.0'}]};
+        if(data.stream){type='application/x-ndjson';body=[{type:'scan'},{type:'matched',total:12,items:result.evidence},{type:'compose'},{type:'delta',text:'Generated test response '},{type:'delta',text:'[case-raqeeb]'},{type:'done',...result}].map(JSON.stringify).join('\n')+'\n';}
+        else body=JSON.stringify(data.action==='memory'?{text:'Test owner notes',saved:true}:result);
       }else{
         const file=resolve(root,route==='/'?'_site.html':route==='/admin/'?'admin/index.html':route.slice(1));
         if(route==='/'){body=draft;type='text/html; charset=utf-8';}
@@ -108,6 +110,15 @@ try {
   assert.equal(await ev("document.querySelector('.rf-guide-contact').hostname"),'wa.me');
   assert.match(await ev("document.querySelector('.rf-guide-source').textContent"),/Raqeeb|رقيب/);
   assert.equal(await ev("document.querySelector('.rf-guide').dataset.state"),'answered');
+  assert.equal(await ev("document.querySelectorAll('.rf-process-step[data-step=done]').length"),3);
+  await ev("document.querySelector('.rf-business-actions button').click()");
+  await ev("document.querySelector('.rf-request [name=goal]').value='Test inventory dashboard';document.querySelector('.rf-request-form').requestSubmit()");
+  assert.match(await ev("new URL(document.querySelector('.rf-request-preview a').href).searchParams.get('text')"),/Test inventory dashboard/);
+  await writeFile(join(output,'raa-project-request.png'),Buffer.from((await c('Page.captureScreenshot',{format:'png'})).data,'base64'));
+  await ev("document.querySelector('.rf-request-cancel').click();document.querySelectorAll('.rf-business-actions button')[1].click()");
+  await ev("document.querySelector('.rf-request [name=goal]').value='Test meeting';document.querySelector('.rf-request [name=date]').value='2099-12-20';document.querySelector('.rf-request-form').requestSubmit()");
+  assert.match(await ev("new URL(document.querySelector('.rf-request-preview a').href).searchParams.get('text')"),/2099-12-20/);
+  await ev("document.querySelector('.rf-request-cancel').click()");
   await writeFile(join(output,'raa-answer-desktop.png'),Buffer.from((await c('Page.captureScreenshot',{format:'png'})).data,'base64'));
   await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await sleep(250);

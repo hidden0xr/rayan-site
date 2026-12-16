@@ -20,6 +20,8 @@ module.exports=async(req,res)=>{
   let body;try{body=await read(req);}catch{return send(res,400,{error:'Invalid request'});}
   if(!body||typeof body!=='object')return send(res,400,{error:'Invalid request'});
   const owner=body.mode==='studio';if(owner&&!privateAuth(req))return send(res,401,{error:'Studio login required'});
+  let streaming=false;
+  const event=(type,data={})=>{if(!res.destroyed&&!res.writableEnded)res.write(JSON.stringify({type,...data})+'\n');};
   try{
     if(body.action==='memory'){
       if(!owner)return send(res,403,{error:'Studio only'});
@@ -29,11 +31,19 @@ module.exports=async(req,res)=>{
     }
     const q=typeof body.question==='string'?body.question.trim():'';if(!q||q.length>1000)return send(res,400,{error:'Question must contain 1–1000 characters'});
     if(limited(req,owner))return send(res,429,{error:'Free usage limit reached. Try again later.'});
+    // Public streaming sends observable retrieval steps, never model reasoning or raw documents.
+    if(body.stream===true&&!owner&&typeof res.write==='function'){
+      streaming=true;res.statusCode=200;res.setHeader('Content-Type','application/x-ndjson; charset=utf-8');res.setHeader('X-Content-Type-Options','nosniff');res.flushHeaders?.();
+      event('scan');
+    }
     const docs=await knowledge(),context=retrieve(docs,q);
+    if(streaming)event('matched',{total:docs.length,items:context.map(({id,project,title})=>({id,project,title}))});
     if(owner&&body.useMemory===true){
       const memory=await memoryGet();if(memory){const privateDocs=memory.split(/\n\s*\n/).map((s,i)=>({id:'private-'+i,title:'Owner notes',type:'private',text:s.slice(0,1600)}));context.push(...retrieve(privateDocs,q,3));}
     }
-    const result=await generate({question:q,turns:body.history,docs:context,owner,lang:body.lang==='en'?'English':'Arabic',req});
+    if(streaming)event('compose');
+    const result=await generate({question:q,turns:body.history,docs:context,owner,lang:body.lang==='en'?'English':'Arabic',req,...(streaming?{onChunk:text=>event('delta',{text})}:{})});
+    if(streaming){event('done',result);return res.end();}
     return send(res,200,result);
-  }catch(e){return send(res,e.status||503,{error:e.status===429?'Free model limit reached. Try later.':'AI is temporarily unavailable. Please contact Rayan directly.'});}
+  }catch(e){if(streaming){event('error',{status:e.status||503});return res.end();}return send(res,e.status||503,{error:e.status===429?'Free model limit reached. Try later.':'AI is temporarily unavailable. Please contact Rayan directly.'});}
 };
