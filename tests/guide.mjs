@@ -54,7 +54,18 @@ try{
   assert(JSON.stringify(capture).includes('PRIVATE_TEST_MARKER'));
   await call({mode:'studio',question:'Raqeeb industrial maintenance',useMemory:false},true);
   assert(!JSON.stringify(capture).includes('PRIVATE_TEST_MARKER'));
+  global.fetch=async(url,opts)=>{
+    assert.equal(JSON.parse(opts.body).stream,true);
+    const enc=new TextEncoder(),data=['data: {"choices":[{"delta":{"content":"Prototype "}}]}\n\n','data: {"choices":[{"delta":{"content":"[case-raqeeb]."}}]}\n\n','data: [DONE]\n\n'];
+    return {ok:true,body:new ReadableStream({start(c){for(const d of data){const b=enc.encode(d);c.enqueue(b.slice(0,9));c.enqueue(b.slice(9));}c.close();}})};
+  };
+  const events=[];
+  await handler({method:'POST',body:{question:'Raqeeb industrial maintenance',stream:true},headers:{host:'example.test'}},{setHeader(){},write(line){events.push(JSON.parse(line))},end(){}});
+  assert.deepEqual(events.map(e=>e.type),['scan','matched','compose','delta','delta','done']);
+  assert.equal(events.at(-1).answer,'Prototype [case-raqeeb].');
+  assert(!JSON.stringify(events).includes('PRIVATE_TEST_MARKER'));
+  assert(events[1].items.every(x=>!Object.hasOwn(x,'text')));
   global.fetch=async()=>({ok:false,status:429});
   assert.equal((await call({question:'Raqeeb'}))[0],429);
-  console.log('PASS: retrieval, hidden projects, citation filtering, Studio auth, encrypted private memory, explicit opt-in, origin guard, free quota failure.');
+  console.log('PASS: retrieval, hidden projects, citation filtering, Studio auth, encrypted private memory, explicit opt-in, origin guard, real SSE parsing, NDJSON progress events, free quota failure.');
 }finally{fs.rmSync(dir,{recursive:true,force:true});}
