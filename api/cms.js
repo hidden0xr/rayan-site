@@ -7,6 +7,7 @@
 //   password  POST {old, next}                → {ok}
 const { previewReady, effective, store, versions, current, baseSource, passwordCheck, passwordSet, sign, tokenOk, send, readBody, vKey } = require('./_lib');
 
+const shotJobs=require('./_shots');
 const SAFE = /^[a-zA-Z0-9][a-zA-Z0-9._\-/]{0,180}$/;
 const auth = req => tokenOk((req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
 const fail = new Map(); // ip -> [count, until]
@@ -27,10 +28,15 @@ module.exports = async (req, res) => {
       return send(res, 200, { token: sign(Date.now() + 30 * 864e5) });
     }
     if (a === 'health') { const v = await versions(); return send(res, 200, { ok: true, versions: v.length, configured: !!process.env.ADMIN_PASSWORD && !!process.env.SESSION_SECRET }); }
+    if(a==='refresh' && (req.method==='GET'||req.method==='POST')){
+      if(!shotJobs.authorized(req))return send(res,401,{error:'Unauthorized refresh'});
+      if(!previewReady||!process.env.BROWSERLESS_TOKEN)return send(res,503,{error:'Capture storage or provider is not configured'});
+      return send(res,200,await shotJobs.refresh());
+    }
     if (!auth(req)) return send(res, 401, { error: 'سجّل دخول' });
 
     if (a === 'state') {
-      const v = await versions(), m = await current();
+      const v = await versions(), m = await shotJobs.withShots(await current());
       return send(res, 200, {
         version: m ? m.ts : 0, source: effective(m) ? m.source : baseSource(), files: (m && m.files) || {},
         versions: await Promise.all(v.slice(0, 30).map(async b => { try { const j = JSON.parse(await store.get(b.url)); return { ts: j.ts, msg: j.msg || '', n: Object.keys(j.files || {}).length }; } catch (e) { return { ts: vKey(b), msg: '' }; } }))
@@ -88,7 +94,7 @@ module.exports = async (req, res) => {
       return send(res, 200, { url: r.url });
     }
     if (a === 'publish' && req.method === 'POST') {
-      const { source, files, msg, expectedVersion } = await readBody(req);
+      const { source, files, msg, expectedVersion, capturePlan } = await readBody(req);
       if (expectedVersion !== undefined) {
         const latest = await current();
         if (+expectedVersion !== (latest?.ts || 0)) return send(res,409,{error:'A newer version exists. Reload Studio before publishing.'});
@@ -99,7 +105,7 @@ module.exports = async (req, res) => {
       const inline = {};
       for (const [p, u] of Object.entries(clean)) if (/\.css$/i.test(p)) { try { inline[p] = await store.get(u); } catch (e) {} }
       const ts = Date.now();
-      await store.put(`site/v/${ts}/manifest.json`, JSON.stringify({ ts, msg: String(msg || '').slice(0, 200), source, files: clean, inline }), { contentType: 'application/json' });
+      await store.put(`site/v/${ts}/manifest.json`, JSON.stringify({ ts, msg: String(msg || '').slice(0, 200), source, files: clean, inline, capturePlan: shotJobs.cleanPlan(capturePlan) }), { contentType: 'application/json' });
       return send(res, 200, { ts });
     }
     if (a === 'restore' && req.method === 'POST') {

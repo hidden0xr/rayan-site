@@ -10,7 +10,8 @@
   ],
   "functions": {
     "api/page.js": { "includeFiles": "_site.html", "maxDuration": 10 },
-    "api/cms.js": { "includeFiles": "_site.html", "maxDuration": 30 }
+    "api/cms.js": { "includeFiles": "_site.html", "maxDuration": 30 },
+    "api/guide.js": { "includeFiles": "_site.html", "maxDuration": 30 }
   },
   "headers": [
     { "source": "/(fonts|img)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] },

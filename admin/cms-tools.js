@@ -16,6 +16,18 @@
   const shots = p => pars(p.dataset.shots, DEFAULT_SHOTS[p.dataset.s] || []).map(a=>[...a]);
   const shotInfo = p => pars(p.dataset.shotInfo, {});
   const putShots = (p, rows) => { p.dataset.shots=JSON.stringify(rows.map((r,i)=>[r[0],r[1],...positions[i],r[6],r[7]])); };
+  // Build the opt-in schedule from explicitly linked screens; use the project URL
+  // only for the first screenshot. Do not replace editorial images with copies of a homepage.
+  function capturePlan(doc){
+    const out=[];
+    for(const p of doc.querySelectorAll('.hud__p--proj')){
+      if(p.dataset.hidden==='true'||p.dataset.autoShots!=='true')continue;
+      const info=shotInfo(p), rows=shots(p);
+      const root=p.dataset.live||p.querySelector('.hud__acts a[href]')?.getAttribute('href')||({hom:'https://housing-field-ops-demo.vercel.app',pjp:'https://pilgrim-journey-portal-demo.vercel.app'}[p.dataset.s]||'');
+      rows.forEach((r,i)=>{const u=safeUrl(info[r[0]]?.url||(i===0?root:''));if(u)out.push({path:'img/shots/'+r[0]+'.webp',url:u,device:r[1]==='phone'?'phone':'desk'});});
+    }
+    return out;
+  }
   const encodeText = s => { const e=document.createElement('span'); e.textContent=s; return e.innerHTML; };
 
   // Translation stays in Chrome when its built-in local model is available.
@@ -192,17 +204,14 @@
       const actions=h('<div class="row"><label class="btn">＋ إضافة صورة<input type="file" accept="image/*" class="hide"></label><button class="btn" type="button">تحديث الصور من روابطها</button></div>');
       actions.append(h('<button class="btn" type="button" data-addshot>+ التقاط صورة جديدة</button>'));
       media.append(actions);
-      const auto=h('<label class="row mute"><input type="checkbox"> تحديث اللقطات المرتبطة عند فتح قسم المشاريع (مسودة فقط)</label>');media.append(auto);
+      const auto=h('<label class="row mute"><input type="checkbox"> تحديث الصور المرتبطة تلقائيًا بعد النشر (يحتاج تفعيل المجدول)</label>');media.append(auto);
       $('input',auto).checked=p.dataset.autoShots==='true';$('input',auto).onchange=e=>{p.dataset.autoShots=String(e.target.checked);touch();};
 
       $('input',actions).onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(list.length>=6)return toast('حتى ست شاشات لكل مشروع','bad');const r=[slug(),'desk',0,0,0,0,0,0];await upload(p,r,f);list.push(r);putShots(p,list);mutate();}catch(e){toast(e.message,'bad');}};
       $('[data-addshot]',actions).onclick=async e=>{const b=e.currentTarget;if(list.length>=6)return toast('الحد ست صور لكل مشروع','bad');const url=prompt('رابط الصفحة العامة',urlInput.value);if(!url)return;b.disabled=true;try{const r=[slug(),'desk',0,0,0,0,0,0];await capture(p,r,url);list.push(r);info[r[0]]={url:safeUrl(url)};p.dataset.shotInfo=JSON.stringify(info);putShots(p,list);mutate();}catch(e){toast(e.message,'bad');}finally{b.disabled=false;}};
       $('button:not([data-addshot])',actions).onclick=async e=>{const b=e.currentTarget;b.disabled=true;let count=0;try{for(const r of list){const u=info[r[0]]?.url||urlInput.value;if(u){await capture(p,r,u);count++;}}toast(count?'تم تحديث '+count+' صورة':'لم تحدّد روابط للشاشات',count?'ok':'bad');go('projects');}catch(e){toast(e.message,'bad');}finally{b.disabled=false;}};
-      const autoKey='studio.capture.'+k;
-      if(p.dataset.autoShots==='true' && list.length && Date.now()-Number(sessionStorage.getItem(autoKey)||0)>3600000){
-        sessionStorage.setItem(autoKey,String(Date.now())); setTimeout(async()=>{for(const r of list){const u=info[r[0]]?.url||urlInput.value;if(u)try{await capture(p,r,u);}catch(e){toast(e.message,'bad');break;}}},300);
-      }
+
     }
   }
-  window.CMSTools={projectManager,translate,pair,manual,finish,keyFor,DEFAULT_SHOTS,safeUrl,init,configure};
+  window.CMSTools={projectManager,translate,pair,manual,finish,keyFor,DEFAULT_SHOTS,safeUrl,init,configure,capturePlan};
 })();

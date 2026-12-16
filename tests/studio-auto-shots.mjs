@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {createRequire} from 'node:module';
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'shot-job-'));
+process.env.BLOB_MOCK_DIR=dir;
+process.env.BROWSERLESS_TOKEN='mock-only';
+process.env.CAPTURE_ALLOWED_HOSTS='example.com';
+process.env.CRON_SECRET='test-refresh-secret';
+const require=createRequire(import.meta.url);
+const {store,baseSource,current}=require('../api/_lib');
+const {cleanPlan,refresh,withShots,authorized}=require('../api/_shots');
+const shot='img/shots/test.webp',ts=Date.now();
+const plan=[{path:shot,url:'https://example.com/',device:'phone'}];
+const source=baseSource();
+const originalFetch=global.fetch;
+try{
+ assert.equal(cleanPlan([...plan,{path:'../x.webp',url:'https://example.com'},{path:'img/shots/no.webp',url:'http://localhost'}]).length,1);
+ assert(!authorized({headers:{authorization:'Bearer wrong'}}));
+ assert(authorized({headers:{authorization:'Bearer test-refresh-secret'}}));
+ await store.put('site/v/'+ts+'/manifest.json',JSON.stringify({ts,source,files:{[shot]:'https://original.example.com/test.webp'},capturePlan:plan}));
+ const img=Buffer.alloc(200,8);img[0]=255;img[1]=216;img[198]=255;img[199]=217;
+ global.fetch=async(u,options)=>{assert(u.startsWith('https://production-sfo.browserless.io/screenshot?'));assert.equal(JSON.parse(options.body).url,'https://example.com/');return new Response(img,{headers:{'content-type':'image/jpeg'}});};
+ assert.equal((await refresh()).updated,1);
+ const m=await current(),overlaid=await withShots(m);
+ assert.notEqual(overlaid.files[shot],m.files[shot]);
+ assert.equal(m.files[shot],'https://original.example.com/test.webp');
+ assert.equal((await refresh()).attempted,0);
+ const newer={...m,ts:ts+1,files:{[shot]:'https://new.example.com/test.webp'}};
+ assert.equal((await withShots(newer)).files[shot],newer.files[shot]);
+ console.log('PASS: safe plans, authenticated refresh, mocked capture, version-specific overlay, throttled repeat and newer manual versions unaffected.');
+}finally{global.fetch=originalFetch;fs.rmSync(dir,{recursive:true,force:true});}

@@ -456,6 +456,7 @@ const PAGES = [
   ['media', 'الصور', 'image'],
   ['links', 'الروابط والظهور', 'globe'],
   ['companies', 'روابط الشركات', 'send'],
+  ['assistant', 'مساعد ريان AI', 'wand'],
   ['history', 'النسخ المنشورة', 'clock'],
   ['settings', 'الإعدادات', 'gear'],
   ['files', 'الملفات (متقدم)', 'code']
@@ -486,7 +487,7 @@ function go(k) {
   $$('#sideNav button, #tabbar button').forEach(b => b.setAttribute('aria-current', b.dataset.p === cur || (b.dataset.p === 'more' && PAGES.findIndex(p => p[0] === cur) >= 4)));
   $('#pgTitle').innerHTML = esc(pg[1]);
   const box = $('#pages'); box.innerHTML = ''; const page = h('<div class="page"></div>'); box.append(page);
-  ({ home: pHome, live: pLive, content: pContent, design: pDesign, projects: pProjects, media: pMedia, links: pLinks, companies: pCompanies, history: pHistory, settings: pSettings, files: pFiles })[cur](page);
+  ({ home: pHome, live: pLive, content: pContent, design: pDesign, projects: pProjects, media: pMedia, links: pLinks, companies: pCompanies, assistant: pAssistant, history: pHistory, settings: pSettings, files: pFiles })[cur](page);
   scrollTo(0, 0);
   if (cur !== 'live') mountFrame($('#frame'));
 }
@@ -494,6 +495,18 @@ const ago = ts => { const s = (Date.now() - ts) / 1000; if (s < 60) return 'ال
 const fullDate = ts => new Date(ts).toLocaleString('ar-SA-u-nu-latn-ca-gregory', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 /* ================= pages ================= */
+function pAssistant(pg) {
+  pg.append(h('<div class="card"><h2>مساعدك الخاص</h2><p>ناقش الفرص والمشاريع وخطط العمل. يسترجع المساعد أعمالك المنشورة ويمكنك إضافة ذاكرة خاصة. لا ينشر ولا يرسل رسائل بالنيابة عنك.</p><label for="ai-memory">الذاكرة الخاصة (حتى 12,000 حرف)</label><textarea id="ai-memory" rows="7" maxlength="12000" style="width:100%" placeholder="أهدافك، مبادراتك، ملاحظات العمل…"></textarea><button id="ai-save" class="btn" type="button">حفظ الذاكرة</button><p>لا تُدخل أسرارًا أو معلومات عملاء. عند تفعيل استخدام الذاكرة تُرسل المقاطع المرتبطة بالسؤال إلى المودل. تحفظ الذاكرة مشفّرة.</p></div>'));
+  pg.append(h('<div class="card"><h2>ناقش قرارًا أو فرصة</h2><div id="ai-result" role="log" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere"></div><label for="ai-question">سؤالك</label><textarea id="ai-question" rows="4" maxlength="1000" style="width:100%" placeholder="قيّم فرصة تعاون أو اقترح مسارًا عمليًا لمشروع…"></textarea><label><input id="ai-use-memory" type="checkbox"> استخدم الذاكرة الخاصة لهذا السؤال</label><div><button id="ai-send" type="button" class="btn">اسأل المساعد</button> <button id="ai-clear" type="button" class="btn">محادثة جديدة</button></div><p id="ai-status" role="status"></p></div>'));
+  const q=s=>pg.querySelector(s), turns=[];
+  const call=async data=>{const r=await fetch('/api/guide',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+TOKEN},body:JSON.stringify({mode:'studio',...data})});const j=await r.json();if(!r.ok)throw Error(r.status===429?'بلغت حد الاستخدام المجاني مؤقتًا.':'تعذر الاتصال بالمساعد.');return j;};
+  const status=s=>{q('#ai-status').textContent=s;};
+  q('#ai-save').disabled=true;
+  call({action:'memory'}).then(j=>{q('#ai-memory').value=j.text;q('#ai-save').disabled=false;}).catch(()=>status('تعذر تحميل الذاكرة؛ لم تُعدّل بياناتك.'));
+  q('#ai-save').onclick=async()=>{q('#ai-save').disabled=true;try{await call({action:'memory',text:q('#ai-memory').value});status('تم حفظ الذاكرة.');}catch(e){status(e.message);}finally{q('#ai-save').disabled=false;}};
+  q('#ai-send').onclick=async()=>{const question=q('#ai-question').value.trim();if(!question)return;q('#ai-send').disabled=true;q('#ai-clear').disabled=true;status('جارٍ استرجاع البيانات وتحليل السؤال…');try{const j=await call({question,history:turns,useMemory:q('#ai-use-memory').checked});turns.push({role:'user',content:question},{role:'assistant',content:j.answer});if(turns.length>6)turns.splice(0,turns.length-6);q('#ai-result').textContent+=(q('#ai-result').textContent?'\n\n':'')+'أنت: '+question+'\n\n'+j.answer;q('#ai-question').value='';status('تمت الإجابة.');}catch(e){status(e.message);}finally{q('#ai-send').disabled=false;q('#ai-clear').disabled=false;}};
+  q('#ai-clear').onclick=()=>{turns.length=0;q('#ai-result').textContent='';status('محادثة جديدة.');};
+}
 function pHome(pg) {
   const hr = new Date().getHours(), hi = hr < 12 ? 'صباح الخير' : 'مساء الخير';
   const imgs = S.tree.filter(p => /^img\/.*\.(webp|png|jpe?g|gif|svg|avif)$/i.test(p)).length;
@@ -696,6 +709,21 @@ function pMedia(pg) {
 
 /* ----- links + seo ----- */
 function pLinks(pg) {
+  const contact=$('#contact .end__btns',doc);
+  if(contact){
+    const w=h('<div class="card"><h4>وسيلة التواصل الرئيسية</h4><label class="f">رقم واتساب (مع رمز الدولة، بدون +)</label><input type="text" inputmode="numeric" dir="ltr" placeholder="9665XXXXXXXX"><p class="mute">يظهر زر واتساب أولًا، وتبقى بقية وسائل التواصل متاحة.</p><button class="btn pri" type="button">اعتماد واتساب</button></div>');
+    pg.append(w); const input=$('input',w);
+    let wa=$$('a[href]',contact).find(a=>/^https:\/\/wa\.me\/\d+/.test(a.getAttribute('href')));
+    if(wa)input.value=new URL(wa.href).pathname.replace(/\D/g,'');
+    $('button',w).onclick=()=>{
+      const n=input.value.replace(/[ +()-]/g,'');if(!/^\d{7,15}$/.test(n)){toast('أدخل رقمًا دوليًا صالحًا','bad');return;}
+      if(!wa){wa=doc.createElement('a');wa.className='btn';}
+      $$('a.btn--amber',contact).forEach(a=>{a.classList.remove('btn--amber');a.classList.add('btn--line');});
+      wa.href='https://wa.me/'+n;wa.target='_blank';wa.rel='noopener noreferrer';wa.classList.remove('btn--line');wa.classList.add('btn','btn--amber');wa.dataset.en='Contact me on WhatsApp';wa.textContent='تواصل معي على واتساب';
+      contact.prepend(wa);collect();touch();reloadFrame();go('links');toast('واتساب هو وسيلة التواصل الرئيسية في المسودة');
+    };
+  }
+
   pg.append(h('<h4 class="sec" style="margin-top:0">الروابط</h4>'));
   const c = h('<div class="card"></div>');
   $$('a[href]', doc).filter(a => !/^#/.test(a.getAttribute('href'))).forEach(a => {
@@ -929,7 +957,7 @@ $('#pubBtn').onclick = () => {
       st('up', 'on'); const paths = Object.keys(changes), files = { ...S.files }; let n = 0;
       for (const p of paths) { const c = changes[p]; $('.n', steps).textContent = `${++n}/${paths.length}`; const r = await api('upload', { path: p, type: c.type, ...(c.b64 != null ? { b64: c.b64 } : { text: c.text }) }); files[p] = r.url; }
       st('up', 'done'); st('pub', 'on');
-      await api('publish', { source: serialize(doc), files, expectedVersion: S.version, msg: $('#pubMsg', s).value.trim() || 'تحديث من الاستوديو' });
+      await api('publish', { source: serialize(doc), files, capturePlan: CMSTools.capturePlan(doc), expectedVersion: S.version, msg: $('#pubMsg', s).value.trim() || 'تحديث من الاستوديو' });
       st('pub', 'done'); st('ok', 'done');
       Object.keys(changes).forEach(k => delete changes[k]);
       setTimeout(async () => { s.remove(); await boot(); toast('انتشر ✓ الموقع يتحدث خلال ١٠ ثواني'); }, 900);
