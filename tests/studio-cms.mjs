@@ -8,7 +8,7 @@ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'studio-test-'));
 process.env.BLOB_MOCK_DIR=dir;
 process.env.SESSION_SECRET='isolated-test-secret';
 process.env.ADMIN_PASSWORD='test-password-never-used-in-production';
-const {sign,baseSource,store,render,current}=require('../api/_lib.js');
+const {sign,baseSource,store,render,current,siteSource}=require('../api/_lib.js');
 const cms=require('../api/cms.js');
 const tok=sign(Date.now()+100000);
 async function call(a,body,authorized=true) {
@@ -20,7 +20,7 @@ async function call(a,body,authorized=true) {
 }
 try{
  assert.equal((await call('state',null,false))[0],401);
- const [code,state]=await call('state');assert.equal(code,200);assert.equal(state.version,0);
+ const [code,state]=await call('state');assert.equal(code,200);assert.equal(state.version,0);assert.match(state.source,/id="resume"/);assert.equal(siteSource({ts:Date.now(),source:state.source}),state.source);assert.match(render(null),/data-resume-file="ar"[^>]*hidden/);
  const html=baseSource().replace('data-s="hom"','data-s="hom" data-hidden="true" data-shots="[]"');
  const [saved,{ts}]=await call('publish',{source:html,files:{},expectedVersion:0,msg:'test'});
  assert.equal(saved,200);assert.equal((await current()).source,html);
@@ -43,6 +43,7 @@ try{
  await new Promise(r=>setTimeout(r,5));
  assert.equal((await call('publish',{source:html.replace('</body>','<a href="docs/resume.pdf">CV</a></body>'),files:{'docs/resume.pdf':file.url},expectedVersion:ts}))[0],200);
  assert(render(await current()).includes('href="'+file.url+'"'));
+ assert.match(render({ts:Date.now(),source:html,files:{"docs/resume-ar.pdf":"https://test.public.blob.vercel-storage.com/cv.pdf"}}),/href="https:\/\/test.public.blob.vercel-storage.com\/cv.pdf\?download=1"/);
  await new Promise(r=>setTimeout(r,5));
  assert.equal((await call('restore',{ts}))[0],200);
  console.log('PASS: authorization, versioned publish, render, stale-version protection, restore, capture guards.');
