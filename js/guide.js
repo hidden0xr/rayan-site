@@ -43,7 +43,7 @@ export function openGuide(){
   let contactLink;
   const wa=[...document.querySelectorAll('#contact a[href]')].find(a=>{try{const u=new URL(a.href);return u.protocol==='https:'&&u.hostname==='wa.me';}catch{return false;}});
   if(wa){const a=el('a','rf-guide-contact',t('تواصل مباشرة مع ريان','Contact Rayan directly'));a.href=wa.href;a.target='_blank';a.rel='noopener noreferrer';a.append(el('span','rf-arrow','↗'));contactLink=a;}
-  const compose=el('div','rf-guide-compose'),form=el('form','rf-guide-form'),input=el('textarea','rf-guide-input');input.rows=1;input.maxLength=1000;input.placeholder=t('اكتب سؤالك لراء…','Ask RAA a question…');input.setAttribute('aria-label',t('اكتب سؤالك…','Ask a question…'));input.required=true;
+  const compose=el('div','rf-guide-compose'),quick=el('div','rf-guide-quick'),form=el('form','rf-guide-form'),input=el('textarea','rf-guide-input');input.rows=1;input.maxLength=1000;input.placeholder=t('اكتب سؤالك لراء…','Ask RAA a question…');input.setAttribute('aria-label',t('اكتب سؤالك…','Ask a question…'));input.required=true;
   const send=el('button','rf-guide-send');send.type='submit';send.setAttribute('aria-label',t('إرسال','Send'));send.append(el('span','',t('إرسال','Send')),el('span','rf-send-icon','↑'));
   const notice=el('small','rf-guide-notice',t('راء مساعد AI وليس ريان شخصيًا. تُرسل الأسئلة إلى المودل؛ تجنب البيانات الحساسة.','RAA is AI, not Rayan himself. Questions go to the model; avoid sensitive information.'));
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -63,14 +63,17 @@ export function openGuide(){
     r.onend=()=>{if(recognition!==r)return;stopMic();if(!busy)setState('ready',t('جاهز للمحادثة','Ready to chat'));};
     try{micNotice.textContent=t('قد يستخدم المتصفح خدمة للتعرّف على الكلام.','Your browser may use a speech recognition service.');r.start();}catch{stopMic();micNotice.textContent=t('تعذر الإملاء. يمكنك الكتابة.','Dictation unavailable. You can type.');}
   };
-  form.append(input,mic,send);compose.append(form,micNotice,notice);if(contactLink)compose.append(contactLink);chat.append(feed,compose);body.append(chat);dialog.append(head,body);document.body.append(dialog);
+  const requestButton=el('button','rf-quick-action',t('طلب عمل أو اجتماع','Project or meeting request'));requestButton.type='button';requestButton.onclick=()=>openRequest();
+  const cvButton=el('button','rf-quick-action',t('السيرة الذاتية','Résumé'));cvButton.type='button';cvButton.onclick=()=>showCV();
+  quick.append(requestButton,cvButton);
+  form.append(input,mic,send);compose.append(quick,form,micNotice,notice);if(contactLink)compose.append(contactLink);chat.append(feed,compose);body.append(chat);dialog.append(head,body);document.body.append(dialog);
   let busy=false,controller,request=0;
   const setState=(mode,label)=>{dialog.dataset.state=mode;stateText.textContent=label;};
   function putWelcome(){
     feed.replaceChildren(welcome,suggestions);suggestions.replaceChildren();
     for(const [label,q,subtitle] of questions){const b=el('button','rf-question');b.type='button';const txt=el('span','rf-question-text');txt.append(el('strong','',label),el('small','',subtitle));b.append(txt,el('span','rf-question-arrow',en?'→':'←'));b.onclick=()=>ask(q);suggestions.append(b);}
   }
-  function projectTitle(d){if(!d.project)return d.title;return document.querySelector('.hud__p[data-s="'+CSS.escape(d.project)+'"] .hud__t')?.textContent.trim()||d.title;}
+  function projectTitle(d){if(d.id?.startsWith('cv-'))return document.querySelector('#'+CSS.escape(d.id)+' h3')?.textContent.trim()||t('السيرة الذاتية','Résumé');if(!d.project)return d.title;return document.querySelector('.hud__p[data-s="'+CSS.escape(d.project)+'"] .hud__t')?.textContent.trim()||d.title;}
   function evidence(items,initial=false,retrieved=false){
     aside.remove();refs.replaceChildren();if(initial||!items.length||retrieved)return;feed.append(aside);evidenceHead.lastChild.textContent=String(items.length);
     items.forEach((d,i)=>{
@@ -78,7 +81,9 @@ export function openGuide(){
       const dossier=d.project&&document.getElementById('dossier-'+d.project);
       const info=el('div','rf-source-info');info.append(el('span','rf-source-number',String(i+1)));info.append(el('strong','',projectTitle(d)));card.append(info);
       if(dossier){const b=el('button','rf-source-link',t('عرض دراسة المشروع','Read the case study'));b.type='button';b.append(el('span','','↗'));b.onclick=()=>{dialog.close();dossier.showModal();};card.append(b);}
+      else if(d.id?.startsWith('cv-')){const b=el('button','rf-source-link',t('عرض السيرة','View résumé'));b.type='button';b.onclick=()=>{dialog.close();(document.getElementById(d.id)||document.getElementById('resume'))?.scrollIntoView();};card.append(b);}
       else if(d.id==='career'||d.id==='profile'){const b=el('button','rf-source-link',t('عرض المسار','View the journey'));b.type='button';b.onclick=()=>{dialog.close();document.getElementById('path')?.scrollIntoView();};card.append(b);}
+      if(d.excerpt){const excerpt=el('p','rf-source-excerpt',d.excerpt);card.append(excerpt);}
       refs.append(card);
     });
   }
@@ -99,6 +104,31 @@ export function openGuide(){
     }
   }
   function scrollFeed(){feed.scrollTop=feed.scrollHeight;}
+  function showCV(){
+    welcome.remove();suggestions.remove();
+    const box=message('assistant','').box;
+    box.querySelector('.rf-msg-content').textContent=t('سيرة ريان الذاتية باللغتين. تقدر تحمل الملف الأصلي أو تطّلع على الخبرات والمهارات داخل الموقع.','Rayan’s résumé in both languages. Download an original PDF or explore his experience and skills on the website.');
+    const actions=el('div','rf-guide-quick');
+    const cv=document.getElementById('resume');
+    for(const link of cv?.querySelectorAll('[data-resume-file]:not([hidden])')||[]){const a=el('a','rf-quick-action',link.textContent);a.href=link.href;actions.append(a);}
+    const view=el('button','rf-quick-action',t('عرض السيرة التفاعلية','View interactive résumé'));view.type='button';view.onclick=()=>{dialog.close();cv?.scrollIntoView();};actions.append(view);box.append(actions);scrollFeed();
+  }
+  function openRequest(prefill=''){
+    if(busy)return;
+    welcome.remove();suggestions.remove();aside.remove();
+    feed.querySelector('.rf-direct-request')?.remove();
+    const box=el('section','rf-request rf-direct-request');box.append(el('h3','',t('وش تحتاج من ريان؟','What would you like to discuss?')),el('p','rf-request-note',t('اكتب التفاصيل اللي يحتاجها ريان للمتابعة. الطلب يوصل إلى الاستوديو بعد موافقتك، والموعد يؤكد مع ريان شخصيًا.','Share what Rayan needs to follow up. Your request reaches his Studio after your approval; he confirms timing personally.')));
+    const f=el('form','rf-request-form');
+    function field(label,control){const l=el('label','rf-request-field');l.append(el('span','',label),control);f.append(l);return control;}
+    const kind=el('select');for(const [value,label] of [['project',t('مشروع أو خدمة','Project or service')],['meeting',t('اجتماع أو استشارة','Meeting or consultation')],['hiring',t('فرصة وظيفية','Career opportunity')],['collaboration',t('تعاون','Collaboration')],['other',t('أخرى','Other')]]){const option=el('option','',label);option.value=value;kind.append(option);}
+    field(t('نوع الطلب','Request type'),kind);
+    const details=field(t('وصف الطلب','What do you need?'),el('textarea'));details.required=true;details.minLength=10;details.maxLength=1200;details.rows=3;details.value=prefill.slice(0,1000);details.placeholder=t('مثال: نحتاج نظامًا لإدارة طلبات العملاء...','Example: We need a customer request management system...');
+    const name=field(t('اسمك أو الجهة (اختياري)','Name or company (optional)'),el('input'));name.maxLength=120;
+    const timing=field(t('التوقيت المفضل (اختياري)','Preferred timing (optional)'),el('input'));timing.maxLength=300;timing.placeholder=t('مثال: الأسبوع القادم','Example: next week');
+    const next=el('button','rf-review',t('راجع الطلب','Review request'));next.type='submit';const feedback=el('p','rf-request-note');feedback.setAttribute('role','status');f.append(next,feedback);box.append(f);feed.append(box);
+    f.onsubmit=async e=>{e.preventDefault();next.disabled=true;feedback.textContent=t('جارٍ تجهيز الطلب…','Preparing the request…');try{const r=await fetch('/api/guide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'prepare-request',draft:{kind:kind.value,summary:details.value,name:name.value,preferred:timing.value}})});const proposal=await r.json();if(!r.ok||!proposal.ticket)throw Error();const container=el('div');box.replaceWith(container);showProposal(proposal,container);scrollFeed();}catch{feedback.textContent=t('تعذر تجهيز الطلب. جرّب بعد قليل أو تواصل عبر واتساب.','Could not prepare the request. Try again or use WhatsApp.');next.disabled=false;}};
+    details.focus({preventScroll:true});scrollFeed();
+  }
   function showProposal(proposal,container){
     if(!proposal?.draft||!proposal.ticket)return;
     const d=proposal.draft,kindLabels={project:t('مشروع','Project'),meeting:t('موعد','Meeting'),hiring:t('فرصة مهنية','Career opportunity'),collaboration:t('تعاون','Collaboration'),other:t('طلب تنسيق','Coordination request')};
@@ -139,7 +169,7 @@ export function openGuide(){
     setState('thinking',t('أسترجع الأدلة وأحلّل سؤالك','Retrieving evidence and reasoning'));scrollFeed();controller=new AbortController();
     try{
       const r=await fetch('/api/guide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,history,lang:en?'en':'ar',stream:true}),signal:controller.signal});
-      const errorFor=code=>new Error(code===429?t('وصلنا للحد المجاني الآن. جرّب لاحقًا أو تواصل مع ريان مباشرة.','The free usage limit has been reached. Try later or contact Rayan directly.'):t('المساعد غير متاح الآن. تقدر تتواصل مع ريان مباشرة.','The assistant is unavailable. You can contact Rayan directly.'));
+      const errorFor=code=>new Error(code===429?t('المحادثة غير متاحة مؤقتًا. تقدر ترسل طلب متابعة من هنا.','Chat is temporarily unavailable. You can still submit a request here.'):t('تعذر الاتصال بالمساعد. يمكنك إرسال طلب متابعة أو التواصل عبر واتساب.','The assistant is unavailable. Submit a request or contact Rayan on WhatsApp.'));
       if(!r.ok)throw errorFor(r.status);
       let j,matchedSummary='';
       if(r.headers.get('content-type')?.includes('application/x-ndjson')&&r.body){
@@ -159,14 +189,18 @@ export function openGuide(){
       if(seq!==request)return;
       const items=Array.isArray(j.evidence)?j.evidence:[];
       progress(3,matchedSummary||t('اكتملت الإجابة','Response complete'));status.box.classList.remove('rf-pending','rf-writing');renderText(status.content,j.answer,items);addCopy(status.box,j.answer);
+      if(j.mode==='reference'){
+        const actions=el('div','rf-guide-quick'),req=el('button','rf-quick-action',t('جهّز طلب متابعة','Prepare a request'));req.type='button';req.onclick=()=>openRequest(q);actions.append(req);status.box.append(actions);
+        setState('reference',t('بحث في المصادر','Reference search'));
+      }
       if(j.proposal)showProposal(j.proposal,status.box);
       history.push({role:'user',content:q},{role:'assistant',content:j.answer});history=history.slice(-6);
       transcript.push({role:'assistant',text:j.answer,items,proposal:j.proposal});lastEvidence=items;evidence(items);
-      setState('answered',t('تمت الإجابة','Answered'));speak(j.answer);
+      setState(j.mode==='reference'?'reference':'answered',j.mode==='reference'?t('بحث في المصادر','Reference search'):t('تمت الإجابة','Answered'));speak(j.answer);
     }catch(e){
       if(e.name==='AbortError'||seq!==request)return;
       status.box.classList.remove('rf-pending','rf-writing');status.box.querySelector('.rf-process')?.remove();status.content.textContent=e.message;evidence(lastEvidence,!lastEvidence.length);
-      const retry=el('button','rf-copy',t('حاول مجددًا','Try again'));retry.type='button';retry.onclick=()=>{if(!busy){status.box.remove();ask(q);}};status.box.append(retry);setState('error',t('تعذر الاتصال','Connection unavailable'));
+      const retry=el('button','rf-copy',t('حاول مجددًا','Try again'));retry.type='button';retry.onclick=()=>{if(!busy){status.box.remove();ask(q);}};const direct=el('button','rf-copy',t('إرسال طلب بدلًا من ذلك','Submit a request instead'));direct.type='button';direct.onclick=()=>openRequest(q);status.box.append(retry,direct);setState('error',t('تعذر الاتصال','Connection unavailable'));
     }finally{if(seq===request){busy=false;send.disabled=false;scrollFeed();}}
   }
   dialog.addEventListener('close',()=>{request++;controller?.abort();stopMic();stopVoice();document.getElementById('rf-guide-launch')?.focus();},{once:true});dialog.showModal();input.focus({preventScroll:true});setState('ready',t('جاهز للمحادثة','Ready to chat'));scrollFeed();
