@@ -46,7 +46,7 @@ try{
   assert(!(await store.get(records[0].url)).includes('PRIVATE_TEST_MARKER'));
   assert.equal((await call({mode:'studio',action:'memory'},true))[1].text,'PRIVATE_TEST_MARKER Raqeeb industrial');
   const [status,result]=await call({question:'Raqeeb industrial maintenance',useMemory:true});
-  assert.equal(status,200);assert.equal(result.evidence[0].id,'case-raqeeb');
+  assert.equal(status,200);assert.equal(result.evidence[0].id,'case-raqeeb');assert(!capture.tools);
   assert(!result.answer.includes('fabricated-reference'));
   assert(!JSON.stringify(capture).includes('PRIVATE_TEST_MARKER'));
   assert(JSON.stringify(capture).includes('[case-raqeeb]'));
@@ -61,10 +61,18 @@ try{
   };
   const events=[];
   await handler({method:'POST',body:{question:'Raqeeb industrial maintenance',stream:true},headers:{host:'example.test'}},{setHeader(){},write(line){events.push(JSON.parse(line))},end(){}});
-  assert.deepEqual(events.map(e=>e.type),['scan','matched','compose','delta','delta','done']);
+  assert.deepEqual(events.map(e=>e.type),['scan','matched','compose','delta','done']);
   assert.equal(events.at(-1).answer,'Prototype [case-raqeeb].');
   assert(!JSON.stringify(events).includes('PRIVATE_TEST_MARKER'));
   assert(events[1].items.every(x=>!Object.hasOwn(x,'text')));
+  global.fetch=async(url,opts)=>{
+    assert(!JSON.parse(opts.body).tools);
+    const enc=new TextEncoder(),data=['tool_','code','\nprint(default_api.prepare_request())'];
+    return {ok:true,body:new ReadableStream({start(c){for(const content of data)c.enqueue(enc.encode('data: '+JSON.stringify({choices:[{delta:{content}}]})+'\n\n'));c.enqueue(enc.encode('data: [DONE]\n\n'));c.close();}})};
+  };
+  const malformedEvents=[];
+  await handler({method:'POST',body:{question:'What is Raqeeb?',stream:true},headers:{host:'example.test'}},{setHeader(){},write(line){malformedEvents.push(JSON.parse(line))},end(){}});
+  assert.deepEqual(malformedEvents.map(e=>e.type),['scan','matched','compose','error']);
   const inbox=require('../api/_inbox');
   const draft={kind:'meeting',summary:'Discuss a possible monitoring project',name:'Test company',preferred:'Monday afternoon'};
   global.fetch=async(url,opts)=>{
