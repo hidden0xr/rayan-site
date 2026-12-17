@@ -10,16 +10,20 @@ const url=x=>{try{const u=new URL(x);return typeof x==='string'&&x.length<=500&&
 const shape=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).every(k=>keys.includes(k));
 const samePair=x=>shape(x,['ar','en'])&&pair(x);
 function catalog(c){
- if(!shape(c,['fields','projects','assets','colors'])||!Array.isArray(c.fields)||c.fields.length>150||!Array.isArray(c.projects)||c.projects.length>10||!Array.isArray(c.assets)||c.assets.length>80||!shape(c.colors,colors))throw Error('Invalid editor context');
+ if(!shape(c,['fields','projects','assets','colors','attachments'])||!Array.isArray(c.fields)||c.fields.length>150||!Array.isArray(c.projects)||c.projects.length>10||!Array.isArray(c.assets)||c.assets.length>80||!shape(c.colors,colors))throw Error('Invalid editor context');
  const fields=new Set(),projects=new Set();
  for(const f of c.fields){if(!shape(f,['id','label','ar','en'])||!id(f.id)||fields.has(f.id)||!text(f.label,180)||typeof f.ar!=='string'||f.ar.length>1000||typeof f.en!=='string'||f.en.length>1000)throw Error('Invalid field');fields.add(f.id);}
  for(const p of c.projects){if(!shape(p,['id','name','hidden','url','shots'])||!id(p.id)||projects.has(p.id)||!text(p.name,200)||typeof p.hidden!=='boolean'||typeof p.url!=='string'||p.url.length>500||!Array.isArray(p.shots)||p.shots.length>6||p.shots.some(s=>!id(s)))throw Error('Invalid project');projects.add(p.id);}
  for(const a of c.assets)if(typeof a!=='string'||!/^img\/[\w./-]+\.(?:webp|png|jpe?g|avif)$/i.test(a)||a.includes('..')||a.length>180)throw Error('Invalid asset');
  for(const v of Object.values(c.colors))if(!hex(v))throw Error('Invalid color');
- return {fields,projects};
+ const attachments=c.attachments===undefined?[]:c.attachments;
+ if(!Array.isArray(attachments)||attachments.length>3)throw Error('Invalid attachments');
+ const attachmentIds=new Set();
+ for(const a of attachments){if(!shape(a,['id','name','type','size'])||!id(a.id)||attachmentIds.has(a.id)||!text(a.name,120)||!['application/pdf','image/png','image/jpeg','image/webp','text/plain'].includes(a.type)||!Number.isInteger(a.size)||a.size<1||a.size>2500000)throw Error('Invalid attachment');attachmentIds.add(a.id);}
+ return {fields,projects,attachments};
 }
 function validate(p,c){
- const {fields,projects}=catalog(c);
+ const {fields,projects,attachments}=catalog(c);
  if(!shape(p,['answer','changes'])||!text(p.answer,1400)||!Array.isArray(p.changes)||p.changes.length>12)throw Error('Invalid change proposal');
  let count=c.projects.length;const seen=new Set();
  for(const x of p.changes){
@@ -30,6 +34,8 @@ function validate(p,c){
    case 'contact_link':{
     const f=c.fields.find(f=>f.id===x.id),kind=f?.label.split(':')[1]?.trim();
     ok=shape(x,['op','id','url'])&&x.id?.startsWith('link-')&&typeof x.url==='string'&&x.url.length<=500&&!!f&&(kind==='phone'?/^tel:\+?[0-9]{7,15}$/.test(x.url):kind==='email'?/^mailto:[^\s@?]+@[^\s@?]+\.[^\s@?]+$/.test(x.url):kind==='WhatsApp'?/^https:\/\/wa\.me\/[0-9]{7,15}$/.test(x.url):url(x.url));break;}
+   case 'document_link':key=x.slot==='resume'?'document_link:resume':key+':'+x.slot;ok=shape(x,['op','id','slot','ar','en'])&&attachments.some(a=>a.id===x.id&&a.type==='application/pdf')&&['resume','document'].includes(x.slot)&&pair(x);break;
+   case 'image_attachment':ok=shape(x,['op','id','attachment','ar','en'])&&x.id?.startsWith('image-')&&fields.has(x.id)&&attachments.some(a=>a.id===x.attachment&&a.type.startsWith('image/'))&&pair(x);break;
    case 'image':ok=shape(x,['op','id','asset','ar','en'])&&x.id?.startsWith('image-')&&fields.has(x.id)&&c.assets.includes(x.asset)&&pair(x);break;
    case 'study_add':ok=shape(x,['op','id','title','body'])&&projects.has(x.id)&&samePair(x.title)&&samePair(x.body);break;
    case 'theme':ok=shape(x,['op','key','value'])&&colors.includes(x.key)&&hex(x.value);break;
