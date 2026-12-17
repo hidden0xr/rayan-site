@@ -67,6 +67,7 @@ try {
         const data=JSON.parse(request.postData||'{}');
         const result={answer:'Generated test response [case-raqeeb]',evidence:[{id:'case-raqeeb',project:'raqeeb',title:'Raqeeb 4.0'}]};
         if(data.stream){type='application/x-ndjson';body=[{type:'scan'},{type:'matched',total:12,items:result.evidence},{type:'compose'},{type:'delta',text:'Generated test response '},{type:'delta',text:'[case-raqeeb]'},{type:'done',...result,proposal:{ticket:'mock-ticket',draft:{kind:'project',summary:'Test inventory dashboard',name:'Test company',preferred:''}}}].map(JSON.stringify).join('\n')+'\n';}
+        else if(data.action==='prepare-request'){body=JSON.stringify({draft:data.draft,ticket:'mock-ticket'});}
         else if(data.action==='submit-request'){assert(data.consent);received={id:'1234567890123-abcdefabcdefabcdefabcdef',kind:'project',summary:'Test inventory dashboard',contact:data.contact,receivedAt:Date.now(),state:'new'};body=JSON.stringify({id:received.id});}
         else if(data.action==='edit'&&data.context.attachments?.length){
           assert(!data.analysis);body=JSON.stringify({answer:'Proposed CV',changes:[{op:'document_link',id:data.context.attachments[0].id,slot:'resume',ar:'CV AR',en:'CV'}]});
@@ -164,6 +165,11 @@ try {
   await ev("document.querySelector('#rf-guide-launch').click()");await sleep(300);
   assert.equal(await ev("document.querySelector('.rf-guide').dir"),'ltr');
   await writeFile(join(output,'raa-english.png'),Buffer.from((await c('Page.captureScreenshot',{format:'png'})).data,'base64'));
+  await ev("document.querySelector('.rf-guide-compose .rf-quick-action').click()");await sleep(150);
+  await ev("document.querySelector('.rf-direct-request select').value='meeting';document.querySelector('.rf-direct-request textarea').value='Discuss test project';document.querySelector('.rf-direct-request .rf-review').click()");await sleep(350);
+  assert.match(await ev("document.querySelector('.rf-agent-brief').textContent"),/Discuss test project/);
+  await writeFile(join(output,'raa-direct-request.png'),Buffer.from((await c('Page.captureScreenshot',{format:'png'})).data,'base64'));
+
   await ev("document.querySelector('.rf-guide-close').click()");
   assert.deepEqual(errors,[]);
   await c('Page.navigate',{url:'https://portfolio.test/admin/#assistant'});await sleep(1200);
