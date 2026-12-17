@@ -90,6 +90,7 @@ module.exports = async (req, res) => {
       if (!p || !SAFE.test(p) || p.includes('..')) return send(res, 400, { error: 'مسار غير صالح' });
       const body = b64 != null ? Buffer.from(b64, 'base64') : Buffer.from(String(text || ''), 'utf8');
       if (body.length > 4e6) return send(res, 413, { error: 'الملف كبير (الحد 4MB)' });
+      if(p.startsWith('docs/') && (!/^docs\/[a-z0-9-]+\.pdf$/i.test(p)||type!=='application/pdf'||body.length>2500000||body.subarray(0,5).toString()!=='%PDF-')) return send(res,400,{error:'Only valid PDF documents up to 2.5 MB are allowed'});
       const r = await store.put('site/u/' + p.split('/').pop(), body, { contentType: type || 'application/octet-stream', random: true });
       return send(res, 200, { url: r.url });
     }

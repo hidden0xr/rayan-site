@@ -36,6 +36,13 @@ try{
  assert.equal((await call('capture',{url:'https://bad.example.com'}))[0],403);
  assert.equal((await call('capture',{url:'https://user:pass@example.com'}))[0],403);
  assert.equal((await call('capture',{url:'https://127.0.0.1'}))[0],403);
+ const pdf={path:'docs/resume.pdf',type:'application/pdf',b64:Buffer.from('%PDF-1.4\nTest').toString('base64')};
+ assert.equal((await call('upload',pdf,false))[0],401);
+ assert.equal((await call('upload',{...pdf,b64:'ZmFrZQ=='}))[0],400);
+ const [uploaded,file]=await call('upload',pdf);assert.equal(uploaded,200);
+ await new Promise(r=>setTimeout(r,5));
+ assert.equal((await call('publish',{source:html.replace('</body>','<a href="docs/resume.pdf">CV</a></body>'),files:{'docs/resume.pdf':file.url},expectedVersion:ts}))[0],200);
+ assert(render(await current()).includes('href="'+file.url+'"'));
  await new Promise(r=>setTimeout(r,5));
  assert.equal((await call('restore',{ts}))[0],200);
  console.log('PASS: authorization, versioned publish, render, stale-version protection, restore, capture guards.');

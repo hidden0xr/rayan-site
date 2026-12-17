@@ -66,6 +66,9 @@ try {
         const result={answer:'Generated test response [case-raqeeb]',evidence:[{id:'case-raqeeb',project:'raqeeb',title:'Raqeeb 4.0'}]};
         if(data.stream){type='application/x-ndjson';body=[{type:'scan'},{type:'matched',total:12,items:result.evidence},{type:'compose'},{type:'delta',text:'Generated test response '},{type:'delta',text:'[case-raqeeb]'},{type:'done',...result,proposal:{ticket:'mock-ticket',draft:{kind:'project',summary:'Test inventory dashboard',name:'Test company',preferred:''}}}].map(JSON.stringify).join('\n')+'\n';}
         else if(data.action==='submit-request'){assert(data.consent);received={id:'1234567890123-abcdefabcdefabcdefabcdef',kind:'project',summary:'Test inventory dashboard',contact:data.contact,receivedAt:Date.now(),state:'new'};body=JSON.stringify({id:received.id});}
+        else if(data.action==='edit'&&data.context.attachments?.length){
+          assert(!data.analysis);body=JSON.stringify({answer:'Proposed CV',changes:[{op:'document_link',id:data.context.attachments[0].id,slot:'resume',ar:'CV AR',en:'CV'}]});
+        }
         else if(data.action==='edit'){
           assert.equal(data.mode,'studio');assert.equal(request.headers.Authorization||request.headers.authorization,'Bearer test');
           const f=data.context.fields.find(x=>x.id==='meta-title');
@@ -181,6 +184,15 @@ try {
   await ev("document.querySelector('#agent-apply').click()");await sleep(350);
   await ev("document.querySelector('#pubBtn').click();document.querySelector('#pubGo').click()");await sleep(1300);
   assert.match(draft,/Test AI title/);assert.match(draft,/AI added project/);assert.match(draft,/Research sample/);assert.match(draft,/Evidence sample/);assert.match(draft,/wa.me\/15550100101/);
+  const beforePDF=draft,beforeUploads=uploads;
+  await ev("(()=>{const dt=new DataTransfer();dt.items.add(new File(['%PDF-1.4\\nTest'],'cv.pdf',{type:'application/pdf'}));const e=document.querySelector('#agent-files');e.files=dt.files;e.dispatchEvent(new Event('change'));document.querySelector('#agent-command').value='Attach CV';document.querySelector('#agent-propose').click()})()");
+  await sleep(500);assert.equal(await ev("!!document.querySelector('#agent-apply')"),true);
+  await ev("document.querySelector('#agent-apply').click()");await sleep(400);assert.equal(draft,beforePDF);
+  assert.equal(await ev("document.querySelector('#pubBtn').disabled"),false);
+  await ev("document.querySelector('#agent-undo').click()");await sleep(350);assert.equal(await ev("document.querySelector('#pubBtn').disabled"),true);
+  await ev("document.querySelector('#agent-propose').click()");await sleep(400);await ev("document.querySelector('#agent-apply').click()");await sleep(400);
+  await ev("document.querySelector('#pubBtn').click();document.querySelector('#pubGo').click()");await sleep(1300);
+  assert.match(draft,/data-studio-doc="resume"/);assert.match(draft,/href="docs\/resume.pdf"/);assert.equal(uploads,beforeUploads+1);
   await ev("document.querySelector('#sideNav [data-p=inbox]').click()");await sleep(350);
   assert.match(await ev("document.querySelector('.raa-inbox-card').textContent"),/Test inventory dashboard/);
   await ev("document.querySelector('.raa-inbox-card select').value='contacted';document.querySelector('.raa-inbox-card button').click()");await sleep(350);

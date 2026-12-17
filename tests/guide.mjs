@@ -108,6 +108,14 @@ try{
   assert.equal((await call({mode:'studio',action:'edit',question:'Edit',context},true))[0],503);
   plan.changes=[{op:'text',id:'f-1',ar:'A',en:''}];
   assert.equal((await call({mode:'studio',action:'edit',question:'Edit',context},true))[0],503);
+  const b64=Buffer.from('%PDF-1.4\nTest file').toString('base64');
+  context.attachments=[{id:'att-test',name:'cv.pdf',type:'application/pdf',size:Buffer.from(b64,'base64').length}];
+  plan={answer:'Proposed file',changes:[{op:'document_link',id:'att-test',slot:'resume',ar:'CV AR',en:'CV'}]};
+  global.fetch=async(url,opts)=>{assert(url.endsWith('chat/completions'));assert(!opts.body.includes(b64));return {ok:true,json:async()=>({choices:[{message:{content:JSON.stringify(plan)}}]})};};
+  assert.deepEqual((await call({mode:'studio',action:'edit',question:'Attach PDF',context},true))[1],plan);
+  global.fetch=async(url,opts)=>{assert(url.endsWith('/messages'));assert.equal(JSON.parse(opts.body).messages.at(-1).content.at(-1).source.data,b64);return {ok:true,json:async()=>({content:[{type:'text',text:JSON.stringify(plan)}]})};};
+  assert.deepEqual((await call({mode:'studio',action:'edit',question:'Read PDF',context,analysis:[{id:'att-test',b64}]},true))[1],plan);
+  assert.equal((await call({mode:'studio',action:'edit',question:'Read invalid PDF',context,analysis:[{id:'att-test',b64:Buffer.alloc(context.attachments[0].size).toString('base64')}]},true))[0],503);
   global.fetch=async()=>({ok:false,status:429});
   assert.equal((await call({question:'Raqeeb'}))[0],429);
   console.log('PASS: retrieval, hidden projects, citation filtering, Studio auth, encrypted private memory, explicit opt-in, origin guard, real SSE parsing, NDJSON progress events, free quota failure.');

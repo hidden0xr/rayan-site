@@ -10,7 +10,7 @@ function limited(req,owner){
   if(counters.size>=3000&&!counters.has(key))return true;
   x.n++;counters.set(key,x);return x.n>(owner==='request'?3:owner?25:8);
 }
-function read(req){return new Promise((resolve,reject)=>{if(req.body&&typeof req.body==='object'){try{if(JSON.stringify(req.body).length>24000)return reject(Error('too big'));return resolve(req.body)}catch{return reject(Error('invalid'))}}if(typeof req.body==='string'){try{if(req.body.length>24000)throw Error('too big');return resolve(JSON.parse(req.body))}catch(e){return reject(e)}}let n=0,b=[];req.on('data',x=>{n+=x.length;if(n>24000){reject(Error('too big'));return;}b.push(x)});req.on('end',()=>{try{resolve(JSON.parse(Buffer.concat(b).toString('utf8')))}catch(e){reject(e)}});req.on('error',reject);});}
+function read(req,max=24000){return new Promise((resolve,reject)=>{if(req.body&&typeof req.body==='object'){try{if(JSON.stringify(req.body).length>max)return reject(Error('too big'));return resolve(req.body)}catch{return reject(Error('invalid'))}}if(typeof req.body==='string'){try{if(req.body.length>max)throw Error('too big');return resolve(JSON.parse(req.body))}catch(e){return reject(e)}}let n=0,b=[];req.on('data',x=>{n+=x.length;if(n>max){reject(Error('too big'));return;}b.push(x)});req.on('end',()=>{try{resolve(JSON.parse(Buffer.concat(b).toString('utf8')))}catch(e){reject(e)}});req.on('error',reject);});}
 module.exports=async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
   if(req.method==='GET')return send(res,200,{ready:!!gatewayToken(req),model:MODEL});
@@ -18,7 +18,7 @@ module.exports=async(req,res)=>{
   // Same-origin browsers only; no CORS / credentials shared with other websites.
   const origin=req.headers.origin,host=req.headers.host;
   if(origin){try{if(new URL(origin).host!==host)return send(res,403,{error:'Origin not allowed'});}catch{return send(res,403,{error:'Origin not allowed'});}}
-  let body;try{body=await read(req);}catch{return send(res,400,{error:'Invalid request'});}
+  let body;try{body=await read(req,privateAuth(req)?2850000:24000);}catch{return send(res,400,{error:'Invalid request'});}
   if(!body||typeof body!=='object')return send(res,400,{error:'Invalid request'});
   const owner=body.mode==='studio';if(owner&&!privateAuth(req))return send(res,401,{error:'Studio login required'});
   let streaming=false;
@@ -46,7 +46,7 @@ module.exports=async(req,res)=>{
     if(body.action==='edit'){
       if(!owner)return send(res,403,{error:'Studio only'});
       const {propose}=require('./_editor');
-      return send(res,200,await propose(q,body.context,req,body.history));
+      return send(res,200,await propose(q,body.context,req,body.history,body.analysis));
     }
     // Public streaming sends observable retrieval steps, never model reasoning or raw documents.
     if(body.stream===true&&!owner&&typeof res.write==='function'){
