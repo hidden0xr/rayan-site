@@ -108,6 +108,14 @@ try {
   await ev("document.querySelector('#rf-guide-launch').click()");await sleep(400);
   assert.equal(await ev("document.querySelector('.rf-guide').open"),true);
   assert.equal(await ev("document.querySelector('.rf-guide').dataset.state"),'ready');
+  assert.equal(await ev("document.querySelectorAll('.rf-stage, .rf-human').length"),2);
+  assert.equal(await ev("document.querySelectorAll('.rf-persona-head').length"),0);
+  await ev("document.querySelector('.rf-stage-tools button:last-child').click()");
+  await sleep(150);
+  const status=await ev("document.querySelector('.rf-human').dataset.model");
+  assert.ok(['off','failed','loading'].includes(status)); // External assets blocked in fixture.
+  if(status==='off')assert.equal(await ev("document.querySelectorAll('.rf-human canvas').length"),0);
+
   await writeFile(join(output,'raa-desktop.png'),Buffer.from((await c('Page.captureScreenshot',{format:'png'})).data,'base64'));
   await ev("document.querySelector('.rf-guide-suggestions button').click()");await sleep(350);
   assert.match(await ev("document.querySelector('.rf-guide-feed').textContent"),/Generated test response/);
@@ -154,5 +162,3 @@ try {
   assert.deepEqual(errors,[]);
   console.log('PASS: browser Studio project and translation flows, WhatsApp priority, AI conversation and source cards, Studio assistant (mock model). Runtime errors:',errors);
 }finally{chrome.kill();}
-
-
