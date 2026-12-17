@@ -49,4 +49,12 @@ Studio's Requests page shows the most recent 60 approved requests, their contact
 
 ### RAA lightweight assistant
 
-Single-column conversation with inline case-study references. No 3D model, rendering library or avatar assets. Streaming progress, optional browser-native speech and dictation, and consent-based Studio requests remain available.
+The public assistant is a single-column text conversation. It does not load a 3D model, external rendering libraries, or avatar assets. Relevant case-study references appear beneath the response. Streaming progress, optional browser-native speech and dictation, and consent-based Studio requests remain available.
+
+## Conversational website editing (Studio)
+
+The owner-only editor uses the existing Gemini provider and an authenticated /api/guide edit action. It sends a bounded catalog of the current draft (not raw HTML, private notes, credentials or uploaded files) and recent editor messages. It receives a strict JSON proposal; both the server and browser validate the operations. The proposal is not applied until the owner clicks Apply to draft; the existing Publish button remains the only publication path. A changed draft invalidates a pending proposal. The latest applied batch can be undone in the same session if no intervening document/theme edits occurred.
+
+Supported: existing simple bilingual text, title/description metadata, individual contact links, project creation/visibility/order/URL/colors, case-study paragraphs, adding/hiding custom text sections, existing media-library image replacement (with bilingual alt text), screenshot source URLs, and site palette. The existing manual live editor, project/media controls and version history remain available. Added public sections become eligible for public retrieval after publishing; hidden custom sections are excluded.
+
+Limits: the agent does not execute HTML, CSS, JavaScript, GitHub imports, arbitrary layout changes, or automatic calendar/contract actions. Nested rich markup remains in the manual editor. The context selector constrains field discovery; broad requests may require multiple passes. New screenshots still depend on the already configured capture provider and scheduler; adding a source URL does not capture an image. The free AI provider can limit or reject requests. Current edits and session undo are local to the browser until explicitly published. Tests use mock model outputs and isolated storage, not production data.

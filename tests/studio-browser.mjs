@@ -66,6 +66,21 @@ try {
         const result={answer:'Generated test response [case-raqeeb]',evidence:[{id:'case-raqeeb',project:'raqeeb',title:'Raqeeb 4.0'}]};
         if(data.stream){type='application/x-ndjson';body=[{type:'scan'},{type:'matched',total:12,items:result.evidence},{type:'compose'},{type:'delta',text:'Generated test response '},{type:'delta',text:'[case-raqeeb]'},{type:'done',...result,proposal:{ticket:'mock-ticket',draft:{kind:'project',summary:'Test inventory dashboard',name:'Test company',preferred:''}}}].map(JSON.stringify).join('\n')+'\n';}
         else if(data.action==='submit-request'){assert(data.consent);received={id:'1234567890123-abcdefabcdefabcdefabcdef',kind:'project',summary:'Test inventory dashboard',contact:data.contact,receivedAt:Date.now(),state:'new'};body=JSON.stringify({id:received.id});}
+        else if(data.action==='edit'){
+          assert.equal(data.mode,'studio');assert.equal(request.headers.Authorization||request.headers.authorization,'Bearer test');
+          const f=data.context.fields.find(x=>x.id==='meta-title');
+          assert(f);
+          const pair=(ar,en)=>({ar,en});
+          body=JSON.stringify({answer:'Test proposal',changes:[
+            {op:'text',id:f.id,ar:'عنوان تجريبي',en:'Test AI title'},
+            {op:'theme',key:'--amber',value:'#123456'},
+            {op:'project_add',name:pair('مشروع تجريبي','AI added project'),summary:pair('وصف','Summary'),role:pair('دوري','My role'),stage:pair('نموذج','Prototype'),stack:pair('جافا','Java'),problem:pair('مشكلة','Problem'),solution:pair('حل','Solution'),limits:pair('تجربة','Trial'),url:'https://example.test/'},
+            {op:'section_add',title:pair('أبحاث','Research'),body:pair('بحث تجريبي','Research sample')},
+            {op:'study_add',id:'raqeeb',title:pair('اختبار','Test evidence'),body:pair('مثال','Evidence sample')},
+            {op:'project_visibility',id:'eco',hidden:true},
+            {op:'contact_link',id:data.context.fields.find(f=>f.label==='Contact link: WhatsApp').id,url:'https://wa.me/15550100101'}
+          ]});
+        }
         else if(data.action==='inbox-summary')body=JSON.stringify({newCount:received?.state==='new'?1:0,total:received?1:0,latest:received?.id});
         else if(data.action==='inbox-list')body=JSON.stringify({items:received?[received]:[],total:received?1:0,newCount:received?.state==='new'?1:0});
         else if(data.action==='inbox-state'){received.state=data.state;body=JSON.stringify({ok:true})}
@@ -150,6 +165,22 @@ try {
   assert.equal(await ev("document.querySelector('#ai-memory').value"),'Test owner notes');
   await ev("document.querySelector('#ai-question').value='Test';document.querySelector('#ai-send').click()");await sleep(300);
   assert.match(await ev("document.querySelector('#ai-result').textContent"),/Generated test response/);
+  const unchangedDraft=draft;
+  await ev("document.querySelector('#agent-command').value='Test edit';document.querySelector('#agent-propose').click()");await sleep(400);
+  assert.equal(await ev("!!document.querySelector('#agent-apply')"),true);
+  await writeFile(join(output,'agent-review.png'),Buffer.from((await c('Page.captureScreenshot',{format:'png'})).data,'base64'));
+  assert.equal(draft,unchangedDraft);
+  await ev("document.querySelector('#agent-apply').click()");await sleep(350);
+  assert.match(await ev("document.querySelector('#agent-status').textContent"),/المسودة/);
+  assert.equal(await ev("document.querySelector('#pubBtn').disabled"),false);
+  assert.equal(draft,unchangedDraft);
+  await ev("document.querySelector('#agent-undo').click()");await sleep(250);
+  assert.equal(await ev("document.querySelector('#pubBtn').disabled"),true);
+  assert.equal(draft,unchangedDraft);
+  await ev("document.querySelector('#agent-command').value='Test edit';document.querySelector('#agent-propose').click()");await sleep(400);
+  await ev("document.querySelector('#agent-apply').click()");await sleep(350);
+  await ev("document.querySelector('#pubBtn').click();document.querySelector('#pubGo').click()");await sleep(1300);
+  assert.match(draft,/Test AI title/);assert.match(draft,/AI added project/);assert.match(draft,/Research sample/);assert.match(draft,/Evidence sample/);assert.match(draft,/wa.me\/15550100101/);
   await ev("document.querySelector('#sideNav [data-p=inbox]').click()");await sleep(350);
   assert.match(await ev("document.querySelector('.raa-inbox-card').textContent"),/Test inventory dashboard/);
   await ev("document.querySelector('.raa-inbox-card select').value='contacted';document.querySelector('.raa-inbox-card button').click()");await sleep(350);

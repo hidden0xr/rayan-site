@@ -29,6 +29,8 @@ try{
   const source=baseSource();
   const docs=g.corpus(source);
   assert(docs.find(d=>d.id==='case-raqeeb'&&d.text.length>300));
+  const additional=g.corpus(source+'<section data-studio-section="test-visible"><h2>Research</h2><p>Experiment</p></section><section data-studio-section="test-hidden" hidden=""><h2>Hidden</h2><p>Secret draft</p></section>');
+  assert(additional.some(d=>d.id==='section-test-visible'));assert(!additional.some(d=>d.id==='section-test-hidden'));
   assert(g.retrieve(docs,'Raqeeb MQTT industrial maintenance').find(d=>d.id==='case-raqeeb'));
   const hidden=g.corpus(source.replace('data-s="hom"','data-s="hom" data-hidden="true"'));
   assert(!hidden.some(d=>d.project==='hom'));
@@ -94,6 +96,18 @@ try{
   assert.equal((await inbox.create({ticket:proposed.ticket,contact:'TEST_PRIVATE_CONTACT',consent:true})).duplicate,true);
   assert.equal((await call({mode:'studio',action:'inbox-state',id:receipt.id,state:'contacted'},true))[0],200);
   assert.equal((await call({mode:'studio',action:'inbox-summary'},true))[1].newCount,0);
+  const context={fields:[{id:'f-1',label:'Hero',ar:'Old',en:'Old'}],projects:[],assets:[],colors:{'--amber':'#abcdef'}};
+  assert.equal((await call({action:'edit',question:'Edit',context}))[0],403);
+  assert.equal((await call({mode:'studio',action:'edit',question:'Edit',context}))[0],401);
+  let plan={answer:'Draft change',changes:[{op:'text',id:'f-1',ar:'New AR',en:'New EN'},{op:'theme',key:'--amber',value:'#123456'}]};
+  global.fetch=async(url,opts)=>{assert(JSON.parse(opts.body).messages[0].content.includes('website editor'));return {ok:true,json:async()=>({choices:[{message:{content:JSON.stringify(plan)}}]})};};
+  assert.deepEqual((await call({mode:'studio',action:'edit',question:'Edit',context},true))[1],plan);
+  plan.changes=[{op:'text',id:'unknown',ar:'A',en:'B'}];
+  assert.equal((await call({mode:'studio',action:'edit',question:'Edit',context},true))[0],503);
+  plan.changes=[{op:'theme',key:'--amber',value:'url(javascript:alert(1))'}];
+  assert.equal((await call({mode:'studio',action:'edit',question:'Edit',context},true))[0],503);
+  plan.changes=[{op:'text',id:'f-1',ar:'A',en:''}];
+  assert.equal((await call({mode:'studio',action:'edit',question:'Edit',context},true))[0],503);
   global.fetch=async()=>({ok:false,status:429});
   assert.equal((await call({question:'Raqeeb'}))[0],429);
   console.log('PASS: retrieval, hidden projects, citation filtering, Studio auth, encrypted private memory, explicit opt-in, origin guard, real SSE parsing, NDJSON progress events, free quota failure.');

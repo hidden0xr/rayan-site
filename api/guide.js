@@ -43,6 +43,11 @@ module.exports=async(req,res)=>{
     }
     const q=typeof body.question==='string'?body.question.trim():'';if(!q||q.length>1000)return send(res,400,{error:'Question must contain 1–1000 characters'});
     if(limited(req,owner))return send(res,429,{error:'Free usage limit reached. Try again later.'});
+    if(body.action==='edit'){
+      if(!owner)return send(res,403,{error:'Studio only'});
+      const {propose}=require('./_editor');
+      return send(res,200,await propose(q,body.context,req,body.history));
+    }
     // Public streaming sends observable retrieval steps, never model reasoning or raw documents.
     if(body.stream===true&&!owner&&typeof res.write==='function'){
       streaming=true;res.statusCode=200;res.setHeader('Content-Type','application/x-ndjson; charset=utf-8');res.setHeader('X-Content-Type-Options','nosniff');res.flushHeaders?.();
