@@ -1,0 +1,51 @@
+/* Résumé: the same palette, type system and controls as the portfolio. */
+.cv{position:relative;background:var(--night);color:var(--tent);padding:clamp(64px,9vw,136px) var(--pad);border-block-start:1px solid var(--dline);scroll-margin-top:64px}
+.cv__inner{max-width:var(--max);margin-inline:auto}
+.cv__header{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;padding-block-end:28px;border-block-end:1px solid var(--dline)}
+.cv__header h2{font-size:clamp(34px,5vw,66px)}
+.cv__subtitle{color:var(--dmute);margin-block-start:12px;font-size:clamp(16px,2vw,20px)}
+.cv__downloads,.cv__foot{display:flex;flex-wrap:wrap;gap:10px}
+.cv__downloads .btn{font-size:14px;padding-inline:17px}
+.cv__intro{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:32px;align-items:start;padding-block:28px}
+.cv__intro>p{max-width:65ch;font-size:clamp(17px,2vw,21px);line-height:1.85}
+.cv__availability{display:grid;gap:5px;padding-inline-start:18px;border-inline-start:3px solid var(--amber);font-size:15px;color:var(--dmute)}
+.cv__availability strong{color:var(--amber);font-size:17px}
+.cv__index{display:flex;gap:8px;flex-wrap:wrap;border-block:1px solid var(--dline);padding-block:14px}
+.cv__tab{padding:7px 12px;border:1px solid var(--dline);border-radius:999px;color:var(--tent);font-size:15px;transition:background .2s}
+.cv__tab:hover{background:var(--night2)}
+.cv__grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(24px,5vw,76px);padding-block:24px}
+.cv__block{padding-block:26px;border-block-end:1px solid var(--dline);scroll-margin-top:92px}
+.cv__block h3{font-family:var(--disp);font-size:clamp(20px,2.4vw,28px);font-weight:600;line-height:1.5;margin-block-end:24px;color:var(--tent)}
+.cv__block h4{font-size:19px;line-height:1.55;font-weight:600;margin-block:4px 7px}
+.cv__entry{position:relative;border-inline-start:1px solid var(--dline);padding-inline-start:22px;padding-block-end:26px}
+.cv__entry::before{content:"";position:absolute;inset-inline-start:-4px;top:7px;background:var(--amber);width:7px;height:7px;border-radius:50%}
+.cv__entry:last-child{padding-block-end:0}
+.cv__date{color:var(--amber);font-size:14px;display:block}
+.cv__org{color:var(--dmute);margin-block-end:10px}
+.cv-detail{border-block-start:1px solid var(--dline);margin-block-start:16px;padding-block:10px}
+.cv-detail summary{display:flex;gap:10px;align-items:center;justify-content:space-between;cursor:pointer;color:var(--amber);font-weight:500;font-size:15.5px;list-style:none;min-height:40px}
+.cv-detail summary::-webkit-details-marker{display:none}
+.cv-detail summary::after{content:"+";font-size:25px;font-weight:400;line-height:1}
+.cv-detail[open] summary::after{content:"−"}
+.cv-detail__body{padding-block:8px;color:var(--tent)}
+.cv-detail__body ul{padding-inline-start:18px;list-style:disc;display:grid;gap:8px}
+.cv__textlink{display:inline-block;color:var(--amber);text-decoration:underline;margin-block-start:14px}
+.cv__skills{margin-block:17px}
+.cv__skills h4{font-size:16px;color:var(--dmute)}
+.cv__chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+[dir=ltr] .cv__chips{justify-content:flex-start}
+.cv__chips li{font-size:13px;border:1px solid var(--dline);padding:4px 9px;border-radius:6px;white-space:nowrap}
+.cv__foot{padding-block-start:12px}
+@media(max-width:760px){
+ .cv__intro,.cv__grid{grid-template-columns:1fr;gap:0}
+ .cv__availability{margin-block-start:22px}
+ .cv__header{align-items:flex-start}
+ .cv__downloads{width:100%}
+ .cv__downloads .btn{flex:1;min-width:0;white-space:normal;height:auto;min-height:44px;text-align:center;padding:9px 12px}
+ .nav__links:has(.nav__resume){display:flex;margin-inline-start:auto}
+ .nav__links:has(.nav__resume) a:not(.nav__resume){display:none}
+ .nav__resume{font-size:13px!important;padding:6px 8px!important}
+ .nav__links:has(.nav__resume)~.nav__lang{margin-inline-start:0}
+}
+@media(max-width:400px){.nav:has(.nav__resume){gap:6px;padding-inline:12px}.nav__id{gap:5px;font-size:13px}.nav__id svg{width:24px;height:24px}.nav__cta{padding-inline:10px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){.cv *{transition:none!important}}
