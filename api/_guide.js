@@ -1,7 +1,7 @@
 'use strict';
 const crypto=require('crypto');
 const inbox=require('./_inbox');
-const {current,effective,baseSource,store,tokenOk}=require('./_lib');
+const {current,siteSource,store,tokenOk}=require('./_lib');
 const MODEL='google/gemini-2.5-flash-lite';
 const decode=s=>String(s||'').replace(/&(?:#(x[\da-f]+|\d+)|([a-z]+));/gi,(m,n,k)=>{if(n){const c=n[0].toLowerCase()==='x'?parseInt(n.slice(1),16):+n;return c>0&&c<=0x10ffff?String.fromCodePoint(c):'';}return ({amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' '})[k.toLowerCase()]??m;});
 const clean=s=>decode(String(s||'').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,'').replace(/<!--[\s\S]*?-->/g,'').replace(/<[^>]*>/g,' ')).replace(/\s+/g,' ').trim();
@@ -67,7 +67,7 @@ function retrieve(docs,query,limit=4){
   const out=[];for(const d of selected){if(d.project){const c=docs.find(x=>x.project===d.project&&x.type==='case');if(c&&!out.includes(c))out.push(c);}if(!out.includes(d))out.push(d);}
   return out.slice(0,6);
 }
-async function knowledge(){const m=await current();return corpus(effective(m)?m.source:baseSource());}
+async function knowledge(){const m=await current();return corpus(siteSource(m));}
 const preview=process.env.VERCEL_ENV==='preview';
 const secret=()=>preview?process.env.PREVIEW_SESSION_SECRET:process.env.SESSION_SECRET;
 function encryptionKey(){const s=secret();if(!s)throw Error('Studio authentication not configured');return crypto.createHash('sha256').update('rayan-studio-memory-v1\0'+s).digest();}
