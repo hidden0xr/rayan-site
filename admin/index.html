@@ -267,6 +267,7 @@ details.grp>summary .pill{font-weight:500}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .raa-owner-hero{display:flex;align-items:center;gap:15px;padding:19px;background:linear-gradient(135deg,#223347,#111c29);border:1px solid #4a5f73;border-radius:16px;margin-bottom:16px}.raa-owner-hero h2{font-size:20px;margin:0}.raa-owner-hero p{font-size:13px;color:var(--tx2);margin:5px 0 0}.raa-owner-mark{display:grid;place-items:center;flex:none;width:51px;height:51px;border-radius:11px 22px 22px 11px;background:var(--ac2);color:#152130;font-size:32px;font-weight:700}.raa-owner-quick{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 16px}.raa-owner #ai-result:empty{display:none}.raa-owner #ai-result{display:grid;gap:12px;margin-bottom:14px;max-height:50vh;overflow:auto;padding:3px}.raa-owner-turn{padding:12px 15px;border:1px solid #415267;border-radius:12px;background:#132030;white-space:pre-wrap;overflow-wrap:anywhere}.raa-owner-turn.visitor{background:#27364a;margin-inline-start:22px}.raa-owner-turn b{font-size:12px;color:var(--ac2)}.raa-owner-turn p{margin:5px 0 0;line-height:1.8;color:var(--tx)}.raa-owner textarea{min-width:0}.raa-owner #ai-status{font-size:12px;color:var(--tx2)}
 .raa-inbox-grid{display:grid;gap:14px;margin-top:16px}.raa-inbox-card{overflow-wrap:anywhere}.raa-inbox-card .raa-inbox-summary{white-space:pre-wrap;font-size:15px;line-height:1.8}.raa-inbox-card dl{display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:6px 12px;margin:14px 0;font-size:13px}.raa-inbox-card dt{color:var(--tx2)}.raa-inbox-card dd{margin:0;color:var(--tx);white-space:pre-wrap}.raa-inbox-card select{min-width:125px}.raa-inbox-card .raa-state{color:var(--ac2)}.nav .badge[hidden],#tabbar .badge[hidden]{display:none}
+.agent-diff-old,.agent-diff-new{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:13px;padding:9px;border-radius:8px;margin:4px 0 10px;max-height:280px;overflow:auto}.agent-diff-old{background:#8e44441a}.agent-diff-new{background:#437d5d24}#agent-command{width:100%;margin-block:6px 10px}#agent-scope{width:100%;margin-bottom:12px;background:#151b26;color:#f4f6fa;border:1px solid #465062;padding:10px;border-radius:8px;font:inherit}#agent-review>.row{margin:12px 0}
 </style>
 </head>
 <body>
@@ -321,6 +322,8 @@ details.grp>summary .pill{font-weight:500}
 <div class="toasts" id="toasts"></div>
 
 <script src="/admin/cms-tools.js"></script>
+<script src="/admin/agent-schema.js"></script>
+<script src="/admin/agent-editor.js"></script>
 <script>
 (() => {
 'use strict';
@@ -557,6 +560,9 @@ function pAssistant(pg) {
   q('#ai-send').classList.add('pri');
   q('#ai-send').onclick=async()=>{const question=q('#ai-question').value.trim();if(!question)return;q('#ai-send').disabled=true;q('#ai-clear').disabled=true;status('جارٍ استرجاع البيانات وتحليل السؤال…');try{const j=await call({question,history:turns,useMemory:q('#ai-use-memory').checked});turns.push({role:'user',content:question},{role:'assistant',content:j.answer});if(turns.length>6)turns.splice(0,turns.length-6);const own=h('<div class="raa-owner-turn visitor"><b>أنت</b><p></p></div>'),reply=h('<div class="raa-owner-turn assistant"><b>راء</b><p></p></div>');own.querySelector('p').textContent=question;reply.querySelector('p').textContent=j.answer.replace(/\*\*/g,'');q('#ai-result').append(own,reply);q('#ai-question').value='';status('تمت الإجابة.');}catch(e){status(e.message);}finally{q('#ai-send').disabled=false;q('#ai-clear').disabled=false;}};
   q('#ai-clear').onclick=()=>{turns.length=0;q('#ai-result').textContent='';status('محادثة جديدة.');};
+  StudioAgentEditor.mount(pg,{getDoc:()=>doc,getTheme:()=>theme,getThemeFile:()=>changes['css/theme.css'],assets:()=>S.tree,imageSize:path=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve({width:image.naturalWidth,height:image.naturalHeight});image.onerror=()=>reject(Error('تعذر تحميل الصورة المختارة'));image.src=fileUrl(path);}),baseTheme:cssRoot,collectOn,groupOf,request:call,
+    preview:()=>$('#pvBtn').click(),commit:(next,nextTheme,restoreFile)=>{doc=next;collect();if(JSON.stringify(nextTheme)!==JSON.stringify(theme)){theme=nextTheme;saveTheme();}if(restoreFile!==undefined){if(restoreFile)changes['css/theme.css']=restoreFile;else delete changes['css/theme.css'];}touch();reloadFrame();}});
+
 }
 function pHome(pg) {
   const hr = new Date().getHours(), hi = hr < 12 ? 'صباح الخير' : 'مساء الخير';
