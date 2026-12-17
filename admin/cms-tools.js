@@ -93,19 +93,28 @@
     await Promise.all(tasks.map(j=>j.run()));
     if(pending.size) throw Error('توجد نصوص لم تكتمل ترجمتها. راجع الحقول باللغتين قبل النشر.');
   }
+  function addProject(doc){
+    if(doc.querySelectorAll('.hud__p--proj').length>=10)throw Error('Project limit reached');
+      const k=slug(), p=doc.createElement('div');
+      p.className='hud__p hud__p--proj';p.dataset.s=k;p.dataset.custom='true';p.style.cssText='--cbg:#0a0f1c;--cac:#ffae3b';
+      p.innerHTML='<p class="hud__n mono"><b>00</b> / 00 · <span data-en="Project">مشروع</span></p><h2 class="hud__t" data-en="New project">مشروع جديد</h2><p class="hud__copy" data-en="Describe the problem and your contribution.">صف المشكلة ومساهمتك.</p><dl class="facts hud__facts"><div><dt data-en="Role">دوري</dt><dd data-en="My contribution">مساهمتي</dd></div><div><dt data-en="Stage">المرحلة</dt><dd data-en="Prototype">نموذج أولي</dd></div><div><dt data-en="Stack">التقنيات</dt><dd data-en="Not specified">غير محددة</dd></div></dl><div class="hud__acts"><button class="act" type="button" data-en="Case study">تفاصيل المشروع</button><a class="act act--main" data-en="Visit project" target="_blank" rel="noopener noreferrer">زيارة المشروع</a></div>';
+      p.querySelector('button').dataset.study=k;
+      const d=doc.createElement('dialog');d.id='dossier-'+k;d.className='dossier';d.setAttribute('aria-label','مشروع جديد');d.setAttribute('data-lenis-prevent','');
+      d.innerHTML='<header class="dossier__h"><h3 class="led" data-en="New project">مشروع جديد</h3><button class="dossier__x" type="button" data-close aria-label="إغلاق" data-en-label="Close">✕</button></header><div class="study"><section><h4 data-en="Problem">المشكلة</h4><p data-en="Describe the context.">صف السياق.</p></section><section><h4 data-en="Solution">الحل</h4><p data-en="Describe your work.">صف ما نفّذته.</p></section><section class="study__honest"><h4 data-en="Current stage">المرحلة الحالية</h4><p data-en="Describe the tested outcomes and limitations.">اذكر النتائج التي تحققت والقيود.</p></section></div>';
+      p.dataset.shots=JSON.stringify([]);doc.querySelector('#hud [data-s="end"]').before(p);doc.querySelector('#path').before(d);
+    return {p,d};
+  }
+  function renumberProjects(doc){
+    const active=[...doc.querySelectorAll('.hud__p--proj')].filter(p=>p.dataset.hidden!=='true');
+    active.forEach((p,i)=>{const n=p.querySelector('.hud__n');if(n){const b=n.querySelector('b');if(b)b.textContent=String(i+1).padStart(2,'0');for(const x of n.childNodes)if(x.nodeType===3&&x.textContent.includes('/'))x.textContent=' / '+String(active.length).padStart(2,'0')+' · ';}
+      const label=doc.getElementById('dossier-'+p.dataset.s)?.querySelector('.dossier__h > p');if(label){const n=String(i+1).padStart(2,'0');label.textContent='ملف المشروع · '+n;label.dataset.en='Case file · '+n;}});
+    const start=doc.querySelector('.brief__acts [data-goto]');if(start)start.dataset.goto=active[0]?.dataset.s||'end';
+  }
   function projectManager(ctx, root) {
     const {doc, h, $, $$, changes, S, encodeImage, fileUrl, refresh, touch, reload, collect, go, toast, api}=ctx;
     const panels=()=>$$('.hud__p--proj',doc);
     const edit=(p)=>{ collect(); touch(); reload(); };
-    const renumber=()=>{
-      const active=panels().filter(p=>p.dataset.hidden!=='true');
-      active.forEach((p,i)=>{const n=$('.hud__n',p);if(n){const b=$('b',n);if(b)b.textContent=String(i+1).padStart(2,'0');for(const x of n.childNodes)if(x.nodeType===3&&x.textContent.includes('/'))x.textContent=' / '+String(active.length).padStart(2,'0')+' · ';}});
-      active.forEach((p,i)=>{
-        const label=doc.getElementById('dossier-'+p.dataset.s)?.querySelector('.dossier__h > p');
-        if(label){const n=String(i+1).padStart(2,'0');label.textContent='ملف المشروع · '+n;label.dataset.en='Case file · '+n;}
-      });
-      const start=$('.brief__acts [data-goto]',doc);if(start)start.dataset.goto=active[0]?.dataset.s||'end';
-    };
+    const renumber=()=>renumberProjects(doc);
     function mutate(){renumber();edit();go('projects');}
     const intro=h('<div class="card"><h3>المشاريع</h3><p class="mute">أضف ورتّب وأخفِ المشاريع، وعدّل صورها وبياناتها دون فتح الكود. التغييرات مسودة إلى أن تنشرها.</p><button class="btn pri" type="button">＋ مشروع جديد</button></div>');
     root.append(intro);
@@ -114,13 +123,7 @@
 
     $('button',intro).onclick=()=>{
       if(panels().length>=10)return toast('الحد الحالي عشرة مشاريع للحفاظ على أداء العالم الثلاثي الأبعاد.','bad');
-      const k=slug(), p=doc.createElement('div');
-      p.className='hud__p hud__p--proj';p.dataset.s=k;p.dataset.custom='true';p.style.cssText='--cbg:#0a0f1c;--cac:#ffae3b';
-      p.innerHTML='<p class="hud__n mono"><b>00</b> / 00 · <span data-en="Project">مشروع</span></p><h2 class="hud__t" data-en="New project">مشروع جديد</h2><p class="hud__copy" data-en="Describe the problem and your contribution.">صف المشكلة ومساهمتك.</p><dl class="facts hud__facts"><div><dt data-en="Role">دوري</dt><dd data-en="My contribution">مساهمتي</dd></div><div><dt data-en="Stage">المرحلة</dt><dd data-en="Prototype">نموذج أولي</dd></div><div><dt data-en="Stack">التقنيات</dt><dd data-en="Not specified">غير محددة</dd></div></dl><div class="hud__acts"><button class="act" type="button" data-en="Case study">تفاصيل المشروع</button><a class="act act--main" data-en="Visit project" target="_blank" rel="noopener noreferrer">زيارة المشروع</a></div>';
-      $('button',p).dataset.study=k;
-      const d=doc.createElement('dialog');d.id='dossier-'+k;d.className='dossier';d.setAttribute('aria-label','مشروع جديد');d.setAttribute('data-lenis-prevent','');
-      d.innerHTML='<header class="dossier__h"><h3 class="led" data-en="New project">مشروع جديد</h3><button class="dossier__x" type="button" data-close aria-label="إغلاق" data-en-label="Close">✕</button></header><div class="study"><section><h4 data-en="Problem">المشكلة</h4><p data-en="Describe the context.">صف السياق.</p></section><section><h4 data-en="Solution">الحل</h4><p data-en="Describe your work.">صف ما نفّذته.</p></section><section class="study__honest"><h4 data-en="Current stage">المرحلة الحالية</h4><p data-en="Describe the tested outcomes and limitations.">اذكر النتائج التي تحققت والقيود.</p></section></div>';
-      p.dataset.shots=JSON.stringify([]);$('#hud [data-s="end"]',doc).before(p);$('#path',doc).before(d);mutate();
+      addProject(doc);mutate();
     };
     function field(card,label,value,handler,opts={}) {
       const box=h('<div style="margin:9px 0"><label class="f"></label></div>');
@@ -213,5 +216,5 @@
 
     }
   }
-  window.CMSTools={projectManager,translate,pair,manual,finish,keyFor,DEFAULT_SHOTS,safeUrl,init,configure,capturePlan};
+  window.CMSTools={addProject,renumberProjects,projectManager,translate,pair,manual,finish,keyFor,DEFAULT_SHOTS,safeUrl,init,configure,capturePlan};
 })();
