@@ -147,3 +147,5 @@
 }
 @media(max-height:570px) and (max-width:720px){.rf-guide-body{grid-template-rows:110px minmax(0,1fr) auto}.rf-stage-name{font-size:25px}.rf-stage-identity p{font-size:9px}.rf-guide-evidence{max-height:15dvh}.rf-stage-tools .rf-voice{min-height:27px}}
 @media(prefers-reduced-motion:reduce){.rf-guide[open],.rf-guide[data-state="speaking"] .rf-state-dot{animation:none}}
+.rf-mic{height:42px;flex:none;padding:0 10px;border:1px solid #6d8785;border-radius:5px;font:inherit;font-size:12px;color:#e2eae7;background:#213338;cursor:pointer}.rf-mic[hidden]{display:none}.rf-mic[aria-pressed=true]{background:#e9d7bd;color:#26383b}.rf-mic-notice{display:block;color:#c9dad4;font-size:11px;margin-top:5px;line-height:1.6}.rf-mic-notice:empty{display:none}
+@media(max-width:720px){.rf-mic{height:38px;padding-inline:7px;font-size:11px}.rf-guide-send{height:38px;padding-inline:8px}}
