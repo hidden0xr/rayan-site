@@ -28,8 +28,8 @@
     cmp: { ar: 'تحليلات الشكاوى', en: 'Complaints', views: [{ k: 'app', ar: 'اللوحة', en: 'Dashboard', dev: 'desk', base: 'demos/complaints/', s: [['index', 'لوحة الشكاوى كاملة', 'Complaints dashboard']] }] },
     raqeeb: { ar: 'رقيب 4.0', en: 'Raqeeb 4.0', views: [{ k: 'app', ar: 'لوحة المراقبة', en: 'Monitoring', dev: 'desk', base: 'demos/raqeeb/', s: [['index', 'البث المباشر والتنبيهات', 'Live feed and alerts']] }] },
     eco: { ar: 'EcoTwin', en: 'EcoTwin', views: [{ k: 'app', ar: 'التطبيق', en: 'App', dev: 'desk', base: 'demos/ecotwin/', s: [
-      ['index#dash', 'Dashboard · خريطة الرياض', 'Dashboard · Riyadh map'], ['index#sim', 'Simulation · دراسة الجدوى', 'Simulation · investment case'], ['index#ana', 'Analytics · التحليلات', 'Analytics'],
-      ['index#rep', 'Reports · التقارير', 'Reports'], ['index#set', 'Settings · ثوابت المحرك', 'Settings · engine constants']] }] }
+      ['index#dash', 'لوحة المعلومات · خريطة الرياض', 'Dashboard · Riyadh map'], ['index#sim', 'المحاكاة · دراسة الجدوى', 'Simulation · investment case'], ['index#ana', 'التحليلات', 'Analytics'],
+      ['index#rep', 'التقارير', 'Reports'], ['index#set', 'الإعدادات · ثوابت المحرك', 'Settings · engine constants']] }] }
   };
 
   // The versioned CMS document is the catalog. Existing demos retain their original screen routes.
