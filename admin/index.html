@@ -429,6 +429,7 @@ const groupOf = el => {
   const p = el.closest('.hud__p'); if (p) { const s = p.dataset.s; if (s === 'intro') return ['الافتتاحية', 1]; if (/^f\d$/.test(s)) return ['قصة الميدان', 1]; if (s === 'end') return ['نهاية الرحلة', 2]; const t = p.querySelector('h3,h2'); return ['مشروع: ' + (t ? t.textContent.trim() : s), 2]; }
   if (el.closest('#nav') || el.closest('.skip')) return ['الشريط العلوي', 0];
   if (el.closest('#cmdk')) return ['البحث', 0];
+  if (el.closest('#resume')) return ['السيرة الذاتية', 4];
   if (el.closest('#path')) return ['المسار', 4];
   if (el.closest('#contact')) return ['التواصل', 5];
   if (el.closest('#work')) return ['العالم الثلاثي الأبعاد', 1];
@@ -745,6 +746,16 @@ async function encodeImage(file, path, maxW) {
   return { b64, type, preview: URL.createObjectURL(blob), kb: Math.round(blob.size / 1024) };
 }
 function pMedia(pg) {
+  const cv=h('<section class="card"><h2>ملفات السيرة الذاتية</h2><p>ارفع النسختين الأصليتين بصيغة PDF. لا تظهر الملفات للعامة حتى تنشر المسودة.</p><div class="row" id="cv-files"></div></section>');
+  pg.append(cv);
+  for(const lang of ['ar','en']){
+    const path='docs/resume-'+lang+'.pdf',title=lang==='ar'?'النسخة العربية':'النسخة الإنجليزية';
+    const item=h('<div class="card"><b></b><p class="mute" role="status"></p><input type="file" accept=".pdf,application/pdf"></div>');
+    $('b',item).textContent=title;const status=$('p',item),input=$('input',item);input.id='cv-upload-'+lang;input.setAttribute('aria-label',title);
+    status.textContent=changes[path]?'جاهز للنشر':S.files[path]?'منشور':'لا يوجد ملف';
+    input.onchange=async()=>{const file=input.files[0];if(!file)return;try{if(file.size>2500000||await file.slice(0,5).text()!=='%PDF-')throw Error('اختر PDF صالحًا لا يتجاوز 2.5 MB');const b64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(file);});if(changes[path]?.preview)URL.revokeObjectURL(changes[path].preview);changes[path]={b64,type:'application/pdf',preview:URL.createObjectURL(file)};status.textContent='جاهز للنشر: '+file.name;touch();reloadFrame();}catch(e){status.textContent=e.message;}};
+    $('#cv-files',cv).append(item);
+  }
   const up = h(`<label class="drop">${I('upload')}<div style="margin-top:6px"><b>ارفع صورة جديدة</b></div><div style="font-size:12.5px">تنضغط تلقائيًا WebP. بعدها انسخ مسارها واستخدمه في أي مكان.</div><input type="file" accept="image/*" class="hide"></label>`);
   $('input', up).onchange = async e => { const f = e.target.files[0]; if (!f) return;
     const nm = (prompt('اسم الصورة (إنجليزي بدون مسافات):', f.name.replace(/\.[^.]+$/, '').replace(/[^a-z0-9-_]+/gi, '-').toLowerCase()) || '').trim().replace(/[^a-z0-9-_]+/gi, '-'); if (!nm) return;

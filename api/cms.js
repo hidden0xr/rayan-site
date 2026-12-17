@@ -5,7 +5,7 @@
 //   publish   POST {source, files, msg}       → {ts}       (a new version: the page shows it within ~10 s)
 //   restore   POST {ts}                       → {ts}       (publishes an old version again, as a new one)
 //   password  POST {old, next}                → {ok}
-const { previewReady, effective, store, versions, current, baseSource, passwordCheck, passwordSet, sign, tokenOk, send, readBody, vKey } = require('./_lib');
+const { previewReady, siteSource, effective, store, versions, current, baseSource, passwordCheck, passwordSet, sign, tokenOk, send, readBody, vKey } = require('./_lib');
 
 const shotJobs=require('./_shots');
 const SAFE = /^[a-zA-Z0-9][a-zA-Z0-9._\-/]{0,180}$/;
@@ -38,7 +38,7 @@ module.exports = async (req, res) => {
     if (a === 'state') {
       const v = await versions(), m = await shotJobs.withShots(await current());
       return send(res, 200, {
-        version: m ? m.ts : 0, source: effective(m) ? m.source : baseSource(), files: (m && m.files) || {},
+        version: m ? m.ts : 0, source: siteSource(m), files: (m && m.files) || {},
         versions: await Promise.all(v.slice(0, 30).map(async b => { try { const j = JSON.parse(await store.get(b.url)); return { ts: j.ts, msg: j.msg || '', n: Object.keys(j.files || {}).length }; } catch (e) { return { ts: vKey(b), msg: '' }; } }))
       });
     }

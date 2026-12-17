@@ -4,6 +4,8 @@ import {readFile, writeFile, mkdir, mkdtemp, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {resolve,join,extname,sep} from 'node:path';
 import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const {withResume}=createRequire(import.meta.url)('../api/_resume');
 
 const [source='.', out='studio-test-output'] = process.argv.slice(2);
 const root=resolve(source), output=resolve(out);
@@ -47,7 +49,7 @@ try {
     if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||'JS error');
     return r.result.value;
   };
-  let draft=await readFile(join(root,'_site.html'),'utf8');const errors=[];let uploads=0,received=null;
+  let draft=withResume(await readFile(join(root,'_site.html'),'utf8'));const errors=[];let uploads=0,received=null;
   handler=msg=>{
     if(msg.sessionId!==sessionId)return;
     if(msg.method==='Runtime.exceptionThrown')errors.push(msg.params.exceptionDetails.exception?.description||msg.params.exceptionDetails.text);
@@ -193,10 +195,25 @@ try {
   await ev("document.querySelector('#agent-propose').click()");await sleep(400);await ev("document.querySelector('#agent-apply').click()");await sleep(400);
   await ev("document.querySelector('#pubBtn').click();document.querySelector('#pubGo').click()");await sleep(1300);
   assert.match(draft,/data-studio-doc="resume"/);assert.match(draft,/href="docs\/resume.pdf"/);assert.equal(uploads,beforeUploads+1);
+  await ev("document.querySelector('#sideNav [data-p=media]').click()");await sleep(250);
+  await ev("(()=>{const dt=new DataTransfer();dt.items.add(new File(['%PDF-1.4\\nTest Arabic'],'cv-ar.pdf',{type:'application/pdf'}));const el=document.querySelector('#cv-upload-ar');el.files=dt.files;el.dispatchEvent(new Event('change'))})()");
+  await sleep(300);assert.equal(await ev("document.querySelector('#pubBtn').disabled"),false);
+  await ev("document.querySelector('#pubBtn').click();document.querySelector('#pubGo').click()");await sleep(1300);
+  assert.match(draft,/id="resume"/);
   await ev("document.querySelector('#sideNav [data-p=inbox]').click()");await sleep(350);
   assert.match(await ev("document.querySelector('.raa-inbox-card').textContent"),/Test inventory dashboard/);
   await ev("document.querySelector('.raa-inbox-card select').value='contacted';document.querySelector('.raa-inbox-card button').click()");await sleep(350);
   assert.equal(received.state,'contacted');
+  await c('Page.navigate',{url:'https://portfolio.test/#resume'});await sleep(1000);
+  assert.equal(await ev("document.querySelectorAll('#resume').length"),1);
+  await ev("document.querySelector('#resume details summary').click()");assert.equal(await ev("document.querySelector('#resume details').open"),true);
+  await c('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await sleep(450);
+  assert(await ev("document.querySelector('#resume').scrollWidth<=innerWidth+1"));
+  await ev("document.querySelector('#resume').scrollIntoView()");
+  await writeFile(join(output,'cv-mobile.png'),Buffer.from((await c('Page.captureScreenshot',{format:'png'})).data,'base64'));
+  await c('Emulation.clearDeviceMetricsOverride');await sleep(250);
+  await ev("document.querySelector('#resume').scrollIntoView()");
+  await writeFile(join(output,'cv-desktop.png'),Buffer.from((await c('Page.captureScreenshot',{format:'png'})).data,'base64'));
   assert.deepEqual(errors,[]);
   console.log('PASS: browser Studio project and translation flows, WhatsApp priority, AI conversation and source cards, Studio assistant (mock model). Runtime errors:',errors);
 }finally{chrome.kill();}

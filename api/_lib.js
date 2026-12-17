@@ -5,6 +5,7 @@
 // Uploaded files live at site/u/<random>-<name> and never change, so they can be cached for ever.
 // Locally (tests) BLOB_MOCK_DIR replaces Vercel Blob with a folder.
 const crypto = require('crypto');
+const {withResume}=require('./_resume');
 const fs = require('fs');
 const path = require('path');
 
@@ -61,8 +62,9 @@ const effective = m => (m && m.ts > baseTs() ? m : null);
 // ---------- render: the clean source, with every overridden file pointed at its stored copy ----------
 const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const cssFix = css => String(css).replace(/url\(\s*(['"]?)\.\.\//g, 'url($1/').replace(/<\/style/gi, '<\\/style');
+const siteSource=m=>withResume(effective(m)?m.source:baseSource());
 function render(m) {
-  let html = effective(m) ? m.source : baseSource();
+  let html = siteSource(m);
   const files = (m && m.files) || {};
   // Changed stylesheets are inlined, so their relative url(../fonts/..) still resolve against this site, not the storage host.
   for (const [p, css] of Object.entries((m && m.inline) || {})) {
@@ -72,6 +74,12 @@ function render(m) {
   for (const [p, url] of Object.entries(files)) {
     html = html.replace(new RegExp(`((?:src|href|data-src|poster)=")${escRe(p)}(")`, 'g'), `$1${url}$2`);
   }
+  // Keep missing files out of the public UI; direct Blob downloads are opt-in by file slot.
+  html=html.replace(/<a\b[^>]*data-resume-file="(ar|en)"[^>]*>/gi,(tag,lang)=>{
+    const url=files['docs/resume-'+lang+'.pdf'];
+    if(!url||!/^https?:\/\/[^\s"<>]+$/i.test(url))return tag.replace(/>$/,' hidden>');
+    return tag.replace(/href="[^"]*"/,()=> 'href="'+url.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+(url.includes('?')?'&amp;':'?')+'download=1"');
+  });
   const map = `<script>window.SITE_FILES=${JSON.stringify(files).replace(/</g, '\\u003c')};</script>`;
   return html.replace(/<head>/i, '<head>\n' + map);
 }
@@ -120,4 +128,4 @@ const readBody = req => new Promise((ok, no) => {
   req.on('error', no);
 });
 
-module.exports = { previewReady, effective, cssFix, store, versions, current, render, baseSource, passwordCheck, passwordSet, sign, tokenOk, send, readBody, vKey };
+module.exports = { siteSource, previewReady, effective, cssFix, store, versions, current, render, baseSource, passwordCheck, passwordSet, sign, tokenOk, send, readBody, vKey };
