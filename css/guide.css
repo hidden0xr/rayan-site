@@ -1,4 +1,4 @@
-/* RAA: instrument-inspired digital representative; no canvas, WebGL or external fonts. */
+/* RAA conversational experience. */
 #rf-guide-launch{position:fixed;left:20px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:95;display:flex;align-items:center;gap:12px;padding:7px 17px 7px 7px;background:#151d28;color:#fff;border:1px solid #e9b367;border-radius:10px 27px 27px 10px;font:inherit;font-weight:600;font-size:13px;cursor:pointer;box-shadow:0 5px 25px #0006}
 #rf-guide-launch span:first-child,.rf-guide-mark{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:8px 16px 16px 8px;background:#ffc16c;color:#17212c;font-family:Alexandria,system-ui,sans-serif;font-size:24px;font-weight:700;line-height:1}
 #rf-guide-launch:hover{background:#263341}#rf-guide-launch:focus-visible,.rf-guide :focus-visible{outline:3px solid #ffc773;outline-offset:4px}
@@ -69,3 +69,81 @@
 @keyframes raa-float{0%,100%{transform:translateY(-5px)}50%{transform:translateY(-11px)}}@keyframes raa-blink{0%,43%,48%,100%{transform:scaleY(1)}45%,46%{transform:scaleY(.08)}}@keyframes raa-search{0%,100%{transform:translateY(-5px) rotate(-4deg)}50%{transform:translateY(-8px) rotate(4deg)}}@keyframes raa-speak{0%,100%{transform:translateY(-5px)}50%{transform:translateY(-9px)}}
 .rf-agent-card{margin:14px 0 0}.rf-agent-brief{display:grid;grid-template-columns:minmax(75px,auto) 1fr;gap:8px 12px;border-block:1px solid #46586d;padding:12px 0;margin:0 0 15px;font-size:13px;white-space:normal}.rf-agent-brief dt{color:#b6c6d6}.rf-agent-brief dd{margin:0;color:#f5f6f8;white-space:pre-wrap;overflow-wrap:anywhere}.rf-agent-consent{display:flex;gap:9px;align-items:flex-start;color:#dce5ee;font-size:12px;line-height:1.6}.rf-agent-consent input{width:18px;height:18px;flex:none;accent-color:#ffc16c}.rf-review:disabled{opacity:.5}.rf-request-success{color:#b2ead5;font-weight:650;margin:0}
 @media(prefers-reduced-motion:reduce){.rf-guide .rf-persona-head,.rf-guide .rf-eye{animation:none!important;transition:none!important}}
+/* RAA — a quiet, face-to-face consultation room, not a messenger widget. */
+.rf-guide{--rf-ink:#f6f4ee;--rf-muted:#b1b9bd;--rf-amber:#f0c38c;--rf-line:#3b4449;width:min(1440px,calc(100% - 28px));height:min(920px,calc(100dvh - 28px));border-radius:18px;background:#182126;border:1px solid #455158;box-shadow:0 24px 90px #0008}
+.rf-guide::backdrop{background:#0a1015eb}
+.rf-guide-head{padding:14px 22px;background:#1a2429;border-bottom:1px solid #3b4449}
+.rf-guide-mark{background:#e9d7bd;color:#26343a;border-radius:50%;width:36px;height:36px}
+.rf-guide-heading h2{font-size:19px}.rf-guide-heading p{font-size:11px;color:#abb8bb}
+.rf-guide-body{display:grid;grid-template-columns:minmax(240px,29%) minmax(320px,1fr) minmax(195px,23%);min-height:0}
+.rf-stage{display:flex;position:relative;flex-direction:column;min-height:0;min-width:0;overflow:hidden;background:radial-gradient(ellipse at 50% 46%,#516367 0%,#303f43 43%,#1b282d 76%);padding:24px 20px 15px;border-inline-end:1px solid #47565b}
+.rf-stage-identity{position:relative;z-index:1;display:flex;flex-direction:column;gap:3px}
+.rf-stage-name{font:650 clamp(34px,4vw,58px)/1.15 Alexandria,system-ui,sans-serif;color:#f4e2c7;letter-spacing:-.05em}
+.rf-stage-identity p{margin:0;font-size:12px;color:#d6dcda;line-height:1.7}
+.rf-portrait{min-height:0;flex:1;display:flex;flex-direction:column;align-items:stretch;position:relative;padding:0;margin:4px -20px 0;border:0;border-radius:0;background:transparent;overflow:hidden}
+.rf-portrait:after,.rf-guide[data-state="thinking"] .rf-portrait:after{display:none;animation:none}
+.rf-human{width:100%;min-height:130px;flex:1;position:relative;display:grid;place-items:center;overflow:hidden}
+.rf-human canvas{display:block;width:100%;height:100%;position:absolute;inset:0;outline:0}
+.rf-human-fallback{display:grid;place-items:center;gap:8px;max-width:90%;text-align:center;color:#dce4e3}
+.rf-human-letter{font:500 clamp(72px,13vw,158px)/1 Alexandria,system-ui,sans-serif;color:#d7c6a8;opacity:.86}
+.rf-avatar-note{font-size:12px;line-height:1.6;color:#e0e4de}
+.rf-state{padding:10px 12px;min-height:38px;background:#18262bbb;position:relative;color:#e8e9e2;font-size:12px;line-height:1.5;justify-content:center;gap:7px}
+.rf-state-dot{background:#a1c4b4;width:7px;height:7px}
+.rf-guide[data-state="speaking"] .rf-state-dot{background:#f0c38c;animation:rf-pulse 1.2s ease infinite}
+.rf-stage-tools{display:flex;gap:7px;justify-content:center;margin:14px 0 8px;flex-wrap:wrap}
+.rf-voice{min-height:36px;padding:7px 10px;font:inherit;font-size:11px;border:1px solid #728487;color:#eeeee8;background:#24363a;border-radius:6px;cursor:pointer}
+.rf-voice[hidden]{display:none}.rf-voice[aria-pressed=true]{background:#e9d7bd;color:#22343a;border-color:#e9d7bd}
+.rf-stage-caption{font-size:10px;line-height:1.55;color:#afbfbd;text-align:center;margin:0}
+.rf-guide-chat{background:#202b30;min-height:0}
+.rf-guide-feed{padding:clamp(18px,3vw,38px);background:#202b30}
+.rf-guide-welcome{margin:clamp(14px,5vh,54px) 0 22px}
+.rf-guide-welcome h3{font:650 clamp(26px,3vw,39px)/1.45 Alexandria,system-ui,sans-serif;letter-spacing:-.035em;color:#f6f4ee;max-width:18ch;margin-bottom:14px}
+.rf-guide-intro{color:#c5cfcc;font-size:14px;line-height:1.85}
+.rf-guide-suggestions{gap:0}
+.rf-question{padding:17px 0;border:none;border-bottom:1px solid #465358;background:transparent;border-radius:0;gap:14px}
+.rf-question:hover{background:#2b3a3e;border-color:#738283;padding-inline:8px}
+.rf-question-text strong{font-size:14px;color:#faf7ef}.rf-question-text small{font-size:11px;color:#aabbb9}
+.rf-question-arrow{color:#dfc29d}
+.rf-guide-message{margin:0 0 20px;padding:0 0 18px;border-bottom:1px solid #425058}
+.rf-guide-message.visitor{border:none;border-inline-start:2px solid #869b98;background:transparent;border-radius:0;margin:0 0 24px;padding:4px 13px}
+.rf-msg-meta{color:#b3c4c1}.rf-msg-symbol{display:none}
+.rf-msg-content{font-size:15px;color:#f3f4f0;line-height:1.95}
+.rf-guide-compose{padding:13px 18px 12px;background:#202b30;border-top:1px solid #465358}
+.rf-guide-form{background:#172126;border:1px solid #697c80;border-radius:8px}
+.rf-guide-input{color:#f7f3ec}.rf-guide-send{background:#e9d7bd;color:#29363a;border-radius:5px}
+.rf-guide-notice{color:#a5b6b4;font-size:10px}
+.rf-guide-evidence{border-inline-start:1px solid #47565b;background:#182429;display:flex;flex-direction:column;padding:24px 16px;gap:15px}
+.rf-evidence-heading h3{font-size:15px;color:#edece6}
+.rf-guide-refs{display:flex;flex-direction:column;gap:14px;flex:1}
+.rf-guide-source{border:0;border-bottom:1px solid #465358;border-radius:0;background:transparent;padding:0 0 12px;gap:9px}
+.rf-evidence-image{height:auto;aspect-ratio:16/10;object-fit:cover;object-position:top;border-radius:5px;background:#26373b}
+.rf-source-info{font-size:13px;color:#edf0e9}.rf-source-number{border-radius:50%;border-color:#bda585;color:#f0cda0}
+.rf-source-link{border:none;color:#e9cba7;padding-top:3px;font-size:12px}
+.rf-guide-contact{border:1px solid #879995;background:transparent;color:#eff3ed;border-radius:6px;padding:11px;font-size:12px}
+.rf-process{background:transparent;border:0;border-inline-start:1px solid #8c9c98;border-radius:0;padding:4px 12px;gap:6px}
+.rf-process-step{color:#adbdba}.rf-process-detail{color:#b9c7c2}
+.rf-request{background:#26383b;border:1px solid #6d827e;border-radius:8px}
+.rf-agent-brief{border-color:#536868}.rf-review{background:#e9d7bd;color:#26383b}
+.rf-request-field input{background:#172629;border-color:#7b8c89}
+.rf-guide[data-state="thinking"] .rf-stage{background:radial-gradient(ellipse at 50% 46%,#4b5d61 0%,#2a393e 48%,#1b282d 78%)}
+@media(max-width:1000px) and (min-width:721px){.rf-guide-body{grid-template-columns:minmax(190px,27%) minmax(300px,1fr) minmax(155px,22%)}.rf-stage{padding-inline:12px}.rf-portrait{margin-inline:-12px}.rf-guide-feed{padding:18px}.rf-guide-evidence{padding-inline:12px}}
+@media(max-width:720px){
+ .rf-guide{width:100%;height:100dvh;border:0;border-radius:0;margin:0}.rf-guide-head{padding:10px 11px}.rf-guide-heading p{font-size:9px}.rf-guide-heading h2{font-size:17px}.rf-guide-reset{font-size:11px}
+ .rf-guide-body{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:clamp(142px,25dvh,235px) minmax(0,1fr) minmax(66px,auto);overflow:hidden}
+ .rf-stage{display:grid;grid-template-columns:minmax(0,1fr) 42%;grid-template-rows:1fr auto;gap:4px 10px;padding:12px 14px;border:0;border-bottom:1px solid #50616a;min-height:0}
+ .rf-stage-identity{grid-column:1;grid-row:1;align-self:center;gap:3px}.rf-stage-name{font-size:34px}.rf-stage-identity p{font-size:10px;line-height:1.5}
+ .rf-portrait{grid-column:2;grid-row:1/3;margin:-12px -14px -12px 0;min-height:0;justify-content:stretch;overflow:hidden}
+ .rf-human{min-height:0;flex:1}.rf-human-letter{font-size:60px}.rf-avatar-note{font-size:9px}
+ .rf-state{min-height:23px;font-size:10px;padding:4px;background:#15262bd9}
+ .rf-stage-tools{grid-row:2;grid-column:1;justify-content:flex-start;margin:0;gap:4px}.rf-voice{font-size:10px;padding:5px 7px;min-height:31px}
+ .rf-stage-caption{display:none}.rf-guide-feed{padding:14px}.rf-guide-welcome{margin:8px 0 11px}.rf-guide-welcome h3{font-size:25px;line-height:1.5;margin-bottom:6px}.rf-guide-intro{font-size:13px}
+ .rf-question{padding:11px 0}.rf-question-text strong{font-size:13px}.rf-question-text small{font-size:10px}
+ .rf-guide-compose{padding:8px 10px}.rf-guide-notice{font-size:9px}.rf-guide-form{padding:4px}.rf-guide-input{min-height:38px;padding:7px}
+ .rf-guide-evidence{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;flex:none;max-height:19dvh;gap:6px;padding:8px 11px;border-inline:0;border-top:1px solid #47565b;overflow:auto}
+ .rf-evidence-heading{grid-column:1;grid-row:1}.rf-evidence-heading h3{font-size:12px}.rf-guide-contact{grid-column:2;grid-row:1;padding:4px 6px;font-size:10px}
+ .rf-guide-refs{grid-column:1/-1;grid-row:2;display:flex;flex-direction:row;overflow:auto;gap:9px}
+ .rf-guide-source{min-width:135px;max-width:220px;flex:none;padding:6px 8px;border:1px solid #52636b;border-radius:5px}.rf-evidence-image{display:none}.rf-source-info{font-size:11px}.rf-source-link{font-size:10px;padding:0}
+ .rf-guide-message.visitor{margin-inline-start:0}.rf-msg-content{font-size:14px}
+}
+@media(max-height:570px) and (max-width:720px){.rf-guide-body{grid-template-rows:110px minmax(0,1fr) auto}.rf-stage-name{font-size:25px}.rf-stage-identity p{font-size:9px}.rf-guide-evidence{max-height:15dvh}.rf-stage-tools .rf-voice{min-height:27px}}
+@media(prefers-reduced-motion:reduce){.rf-guide[open],.rf-guide[data-state="speaking"] .rf-state-dot{animation:none}}
