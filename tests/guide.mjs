@@ -8,7 +8,7 @@ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'guide-test-'));
 process.env.BLOB_MOCK_DIR=dir;
 process.env.SESSION_SECRET='isolated-guide-test-secret';
 process.env.AI_GATEWAY_API_KEY='mock-not-real';
-const {baseSource,store,sign}=require('../api/_lib');
+const {baseSource,siteSource,store,sign}=require('../api/_lib');
 const g=require('../api/_guide');
 const handler=require('../api/guide');
 const tok=sign(Date.now()+100000);
@@ -27,7 +27,10 @@ async function call(body,auth=false,method='POST',extra={}){
 }
 try{
   const source=baseSource();
-  const docs=g.corpus(source);
+  const docs=g.corpus(siteSource(null));
+  assert(docs.some(d=>d.id==='cv-skills'&&d.en.includes('TypeScript')));
+  assert(docs.some(d=>d.id==='cv-education'&&d.en.includes('2028')));
+  assert(g.retrieve(docs,'What are his skills?').some(d=>d.id==='cv-skills'));
   assert(docs.find(d=>d.id==='case-raqeeb'&&d.text.length>300));
   const additional=g.corpus(source+'<section data-studio-section="test-visible"><h2>Research</h2><p>Experiment</p></section><section data-studio-section="test-hidden" hidden=""><h2>Hidden</h2><p>Secret draft</p></section>');
   assert(additional.some(d=>d.id==='section-test-visible'));assert(!additional.some(d=>d.id==='section-test-hidden'));
@@ -74,7 +77,7 @@ try{
   };
   const malformedEvents=[];
   await handler({method:'POST',body:{question:'What is Raqeeb?',stream:true},headers:{host:'example.test'}},{setHeader(){},write(line){malformedEvents.push(JSON.parse(line))},end(){}});
-  assert.deepEqual(malformedEvents.map(e=>e.type),['scan','matched','compose','error']);
+  assert.deepEqual(malformedEvents.map(e=>e.type),['scan','matched','compose','done']);assert.equal(malformedEvents.at(-1).mode,'reference');
   const inbox=require('../api/_inbox');
   const draft={kind:'meeting',summary:'Discuss a possible monitoring project',name:'Test company',preferred:'Monday afternoon'};
   global.fetch=async(url,opts)=>{
@@ -117,6 +120,14 @@ try{
   assert.deepEqual((await call({mode:'studio',action:'edit',question:'Read PDF',context,analysis:[{id:'att-test',b64}]},true))[1],plan);
   assert.equal((await call({mode:'studio',action:'edit',question:'Read invalid PDF',context,analysis:[{id:'att-test',b64:Buffer.alloc(context.attachments[0].size).toString('base64')}]},true))[0],503);
   global.fetch=async()=>({ok:false,status:429});
-  assert.equal((await call({question:'Raqeeb'}))[0],429);
+  const [limitedStatus,limitedResult]=await call({question:'What are his skills?',lang:'en'});assert.equal(limitedStatus,200);assert.equal(limitedResult.mode,'reference');assert(limitedResult.evidence.some(x=>x.id==='cv-skills'&&x.excerpt.includes('Programming')));
+  // Repeated public questions and model outage cannot block direct request preparation.
+  for(let i=0;i<20;i++){const [status,result]=await call({question:'What is Raqeeb?',lang:'en'});assert.equal(status,200);assert.equal(result.mode,'reference');}
+  assert.equal((await call({action:'prepare-request',draft:{kind:'meeting',summary:'x'}}))[0],400);
+  const [directStatus,direct]=await call({action:'prepare-request',draft:{kind:'meeting',summary:'Discuss a new project',name:'Example',preferred:'Tomorrow'}});
+  assert.equal(directStatus,200);assert.equal(direct.draft.kind,'meeting');
+  assert.equal((await call({action:'submit-request',ticket:direct.ticket,contact:'test@example.test',consent:false}))[0],400);
+  assert.equal((await call({action:'submit-request',ticket:direct.ticket,contact:'test@example.test',consent:true}))[0],200);
+
   console.log('PASS: retrieval, hidden projects, citation filtering, Studio auth, encrypted private memory, explicit opt-in, origin guard, real SSE parsing, NDJSON progress events, free quota failure.');
 }finally{fs.rmSync(dir,{recursive:true,force:true});}
