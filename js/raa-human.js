@@ -22,7 +22,7 @@ export async function mountHuman(host, {signal}={}){
     if(disposed)return;disposed=true;cancelAnimationFrame(frame);resize?.disconnect();
     document.removeEventListener('visibilitychange',visibility);
     scene.traverse(o=>{o.geometry?.dispose();for(const m of (Array.isArray(o.material)?o.material:o.material?[o.material]:[])){for(const v of Object.values(m))if(v?.isTexture)v.dispose();m.dispose();}});
-    renderer.dispose();renderer.domElement.remove();
+    renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();
   }
   function layout(){if(disposed)return;const w=host.clientWidth||300,h=host.clientHeight||300;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
   function visibility(){if(document.hidden){cancelAnimationFrame(frame);frame=0;}else if(!frame&&!disposed)frame=requestAnimationFrame(draw);}
@@ -33,7 +33,7 @@ export async function mountHuman(host, {signal}={}){
     frame=0;if(disposed||document.hidden)return;
     if(now-last>=32||reduced){last=now;const s=now*.001;
        const thinking=mode==='thinking'||mode==='writing';
-       pivot.rotation.y=reduced?0:Math.sin(s*.51)*.035+(thinking?.085:0);
+       pivot.rotation.y=reduced?0:Math.sin(s*.51)*.027+(thinking?.055:0);
        pivot.rotation.z=reduced?0:Math.sin(s*.67)*.012;
        pivot.rotation.x=reduced?0:Math.sin(s*.73)*.014;
        const blinkValue=reduced?0:Math.max(0,1-Math.abs((s%5.2)-4.9)*13);
@@ -52,12 +52,14 @@ export async function mountHuman(host, {signal}={}){
     model=gltf.scene;const bounds=new THREE.Box3().setFromObject(model), size=bounds.getSize(new THREE.Vector3()), center=bounds.getCenter(new THREE.Vector3());
     // Full body model: crop to a portrait, centered at upper chest/head.
     const height=size.y;model.position.sub(center);pivot.add(model);
-    const faceCenter=height*.33; camera.position.set(0,faceCenter,height*1.03);camera.lookAt(0,faceCenter,0);
+    const faceCenter=height*.405;
+    camera.position.set(0,faceCenter,height*.48);camera.lookAt(0,faceCenter,0);
+    // Portrait composition crops the rest-pose arms and places eyes in the upper third.
     model.traverse(o=>{if(o.isMesh&&o.morphTargetDictionary)morphs.push({dict:o.morphTargetDictionary,weights:o.morphTargetInfluences});});
     blink=keys(['eyeblink','blink_l','blink_r','blinkleft','blinkright']);
     jaw=keys(['jawopen','viseme_aa','ae_aa']);round=keys(['mouthpucker','viseme_o','viseme_u']);brow=keys(['browinnerup','browouterup']);
     host.replaceChildren(renderer.domElement);resize=new ResizeObserver(layout);resize.observe(host);layout();
     document.addEventListener('visibilitychange',visibility);draw(performance.now());
-    return {state(value){mode=value;if(reduced)draw(performance.now());},speech(value){speaking=value;wordAt=performance.now();if(!frame&&speaking)frame=requestAnimationFrame(draw);},boundary(value){word=value;wordAt=performance.now();},dispose};
+    return {state(value){mode=value;if(reduced&&!frame)draw(performance.now());},speech(value){speaking=value;wordAt=performance.now();if(!frame&&speaking)frame=requestAnimationFrame(draw);},boundary(value){word=value;wordAt=performance.now();},dispose};
   }catch(e){dispose();throw e;}
 }
