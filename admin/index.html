@@ -514,7 +514,7 @@ function inboxBadge(n){
 async function refreshInbox(force=false){
   if(!TOKEN||document.hidden||inboxBusy||(!force&&Date.now()-inboxChecked<120000))return;
   inboxBusy=true;inboxChecked=Date.now();
-  try{const j=await inboxAPI('inbox-summary');inboxBadge(j.newCount);if(inboxLatest!==null&&j.latest&&j.latest!==inboxLatest&&j.newCount>0){toast('وصل طلب جديد من راء');if('Notification' in window&&Notification.permission==='granted'&&localStorage.getItem('raa.notify')==='1'){try{new Notification('وصل طلب جديد من راء',{body:'افتح Studio لمراجعة الطلب'});}catch{}}if(cur==='inbox')document.querySelector('#raa-inbox-refresh')?.click();}inboxLatest=j.latest||'';}catch{}finally{inboxBusy=false;}
+  try{const j=await inboxAPI('inbox-summary');inboxBadge(j.newCount);if(j.latest&&j.latest!==(inboxLatest??localStorage.getItem('raa.last-inbox'))&&j.newCount>0){toast('وصل طلب جديد من راء');if('Notification' in window&&Notification.permission==='granted'&&localStorage.getItem('raa.notify')==='1'){try{new Notification('وصل طلب جديد من راء',{body:'افتح Studio لمراجعة الطلب'});}catch{}}if(cur==='inbox')document.querySelector('#raa-inbox-refresh')?.click();}inboxLatest=j.latest||'';localStorage.setItem('raa.last-inbox',inboxLatest);}catch{}finally{inboxBusy=false;}
 }
 function startInboxPoll(){clearInterval(inboxTimer);refreshInbox(true);inboxTimer=setInterval(()=>refreshInbox(),120000);}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshInbox(true);});
@@ -539,6 +539,49 @@ function pInbox(pg){
   }
   actions.querySelector('#raa-inbox-refresh').onclick=load;load();
 }
+function mountRaaSettings(pg){
+  const card=h('<section class="card"><h3>الحجز ومراجع راء العامة</h3><label for="raa-booking">رابط الحجز من Google Calendar</label><input id="raa-booking" type="url" dir="ltr" placeholder="https://calendar.app.google/…"><p class="sub">إذا أضفت رابطًا، يقدر الزائر يشوف مواعيدك المتاحة من داخل راء.</p><p class="sub">أضف حتى ٨ مراجع نصية بالعربية أو الإنجليزية. قد يقتبس راء محتواها للزوار.</p><div class="raa-refs"></div><div class="row"><button class="btn" type="button" data-add>أضف مرجعًا</button><button class="btn pri" type="button" data-save>احفظ إعدادات راء</button></div><p role="status"></p></section>');
+  pg.append(card);
+  const list=card.querySelector('.raa-refs'),booking=card.querySelector('input'),save=card.querySelector('[data-save]'),add=card.querySelector('[data-add]'),status=card.querySelector('[role=status]');
+  function addReference(ref={}){
+    if(list.children.length>=8)return;
+    const row=h('<fieldset class="card"><legend>مرجع عام</legend><label>العنوان <input maxlength="100" data-title></label><label>النص <textarea maxlength="8000" rows="4" dir="auto" style="width:100%"></textarea></label><label>أو اختر ملف TXT / MD <input type="file" accept=".txt,.md"></label><button class="btn sm" type="button">إزالة المرجع</button></fieldset>');
+    const title=row.querySelector('[data-title]'),text=row.querySelector('textarea'),file=row.querySelector('[type=file]');
+    title.value=ref.title||'';
+    text.value=ref.text||'';
+    file.onchange=async()=>{
+      const selected=file.files[0];
+      if(!selected)return;
+      try{
+        if(!/\.(txt|md)$/i.test(selected.name)||selected.size>32000)throw Error();
+        const content=await selected.text();
+        if(content.length>8000||content.includes('\0'))throw Error();
+        text.value=content;
+        if(!title.value)title.value=selected.name.replace(/\.[^.]+$/,'').slice(0,100);
+        status.textContent='راجع النص قبل الحفظ.';
+      }catch{status.textContent='اختر ملفًا نصيًا لا يتجاوز ٨٬٠٠٠ حرف.';}
+      file.value='';
+    };
+    row.querySelector('button').onclick=()=>row.remove();
+    list.append(row);
+  }
+  save.disabled=add.disabled=booking.disabled=true;
+  add.onclick=()=>addReference();
+  inboxAPI('launch-settings').then(settings=>{
+    booking.value=settings.booking;
+    settings.references.forEach(addReference);
+    save.disabled=add.disabled=booking.disabled=false;
+  }).catch(()=>{status.textContent='تعذر تحميل إعدادات راء. أعد فتح الصفحة للمحاولة.';});
+  save.onclick=async()=>{
+    const references=[...list.children].map(row=>({title:row.querySelector('[data-title]').value.trim(),text:row.querySelector('textarea').value.trim()})).filter(ref=>ref.title||ref.text);
+    if(references.some(ref=>!ref.title||!ref.text)){status.textContent='أكمل عنوان ونص كل مرجع مضاف.';return;}
+    if(references.length&&!confirm('سيقدر الزوار الوصول إلى معلومات هذه المراجع عبر راء. تحفظها كمراجع عامة؟'))return;
+    save.disabled=true;
+    try{await inboxAPI('launch-settings',{settings:{booking:booking.value.trim(),references}});status.textContent='تم حفظ إعدادات راء للموقع.';}
+    catch{status.textContent='تعذر الحفظ. تحقق من رابط الحجز والحقول.';}
+    finally{save.disabled=false;}
+  };
+}
 function pAssistant(pg) {
   pg.append(h('<div class="card"><h2>مساعدك الخاص</h2><p>ناقش الفرص والمشاريع وخطط العمل. يسترجع المساعد أعمالك المنشورة ويمكنك إضافة ذاكرة خاصة. لا ينشر ولا يرسل رسائل بالنيابة عنك.</p><label for="ai-memory">الذاكرة الخاصة (حتى 12,000 حرف)</label><textarea id="ai-memory" rows="7" maxlength="12000" style="width:100%" placeholder="أهدافك، مبادراتك، ملاحظات العمل…"></textarea><button id="ai-save" class="btn" type="button">حفظ الذاكرة</button><p>لا تُدخل أسرارًا أو معلومات عملاء. عند تفعيل استخدام الذاكرة تُرسل المقاطع المرتبطة بالسؤال إلى المودل. تحفظ الذاكرة مشفّرة.</p></div>'));
   pg.append(h('<div class="card"><h2>ناقش قرارًا أو فرصة</h2><div id="ai-result" role="log" aria-live="polite" style="white-space:pre-wrap;overflow-wrap:anywhere"></div><label for="ai-question">سؤالك</label><textarea id="ai-question" rows="4" maxlength="1000" style="width:100%" placeholder="قيّم فرصة تعاون أو اقترح مسارًا عمليًا لمشروع…"></textarea><label><input id="ai-use-memory" type="checkbox"> استخدم الذاكرة الخاصة لهذا السؤال</label><div><button id="ai-send" type="button" class="btn">اسأل المساعد</button> <button id="ai-clear" type="button" class="btn">محادثة جديدة</button></div><p id="ai-status" role="status"></p></div>'));
@@ -547,6 +590,7 @@ function pAssistant(pg) {
   const header=h('<section class="raa-owner-hero"><span class="raa-owner-mark" aria-hidden="true">ر</span><div><h2>راء · مساحة العمل الخاصة</h2><p>ناقش الفرص، طوّر مشاريعك، وراجع قراراتك.</p></div></section>');
   pg.prepend(header);pg.insertBefore(chatCard,memoryCard);
   chatCard.querySelector('h2').textContent='على ماذا نعمل اليوم؟';
+  mountRaaSettings(pg);
   const quick=h('<div class="raa-owner-quick"><button type="button" class="btn sm">قيّم فرصة تعاون</button><button type="button" class="btn sm">حوّل مشروعًا إلى عرض</button><button type="button" class="btn sm">رتّب أولوياتي</button></div>');
   chatCard.querySelector('h2').after(quick);
   const prompts=['ساعدني على تقييم فرصة تعاون مع شركة؛ اسألني عن التفاصيل اللازمة.','اختر مشروعًا مناسبًا لمقترح تعاون، ولا تفترض نتائج غير مثبتة.','ساعدني على ترتيب أولويات عملي بناءً على المعلومات المتاحة واسألني عما ينقصك.'];

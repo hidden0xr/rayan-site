@@ -44,6 +44,20 @@ try{
   process.env.AI_GATEWAY_API_KEY='mock-not-real';
   assert.equal((await call({mode:'studio',question:'hello'}))[0],401);
   assert.equal((await call({action:'memory',text:'evil'}))[0],403);
+  const settings={booking:'https://calendar.app.google/RayanDemo123',references:[
+    {title:'Ceramic digitization',text:'Diopside specimens were catalogued in a prototype.'}
+  ]};
+  assert.equal((await call({action:'launch-settings',settings}))[0],403);
+  assert.equal((await call({mode:'studio',action:'launch-settings',settings:{...settings,booking:'https://calendar.app.google.evil.test/demo'}},true))[0],400);
+  assert.equal((await call({mode:'studio',action:'launch-settings',settings},true))[0],200);
+  const publicConfig=(await call(null,false,'GET'))[1];
+  assert.equal(publicConfig.booking,settings.booking);
+  assert(!('references' in publicConfig));
+  assert((await g.knowledge()).some(doc=>doc.title==='Ceramic digitization'));
+  await call({question:'Diopside ceramic digitization'});
+  assert(JSON.stringify(capture).includes('Diopside specimens'));
+  assert.equal((await call({mode:'studio',action:'launch-settings',settings:{booking:'',references:[]}},true))[0],200);
+  assert(!(await g.knowledge()).some(doc=>doc.title==='Ceramic digitization'));
   assert.equal((await call({question:'test'},false,'POST',{origin:'https://other.test'}))[0],403);
   assert.equal((await call({mode:'studio',action:'memory',text:'PRIVATE_TEST_MARKER Raqeeb industrial'},true))[0],200);
   const records=await store.list('site/private/assistant/');
