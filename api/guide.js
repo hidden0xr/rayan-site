@@ -1,7 +1,7 @@
 'use strict';
 const {send}=require('./_lib');
 const inbox=require('./_inbox');
-const {knowledge,retrieve,generate,fallback,privateAuth,memoryGet,memorySave,gatewayToken,MODEL}=require('./_guide');
+const {launchSettings,knowledge,retrieve,generate,fallback,privateAuth,memoryGet,memorySave,gatewayToken,MODEL}=require('./_guide');
 const counters=new Map();
 let unavailableUntil=0;
 function limited(req,owner){
@@ -14,7 +14,10 @@ function limited(req,owner){
 function read(req,max=24000){return new Promise((resolve,reject)=>{if(req.body&&typeof req.body==='object'){try{if(JSON.stringify(req.body).length>max)return reject(Error('too big'));return resolve(req.body)}catch{return reject(Error('invalid'))}}if(typeof req.body==='string'){try{if(req.body.length>max)throw Error('too big');return resolve(JSON.parse(req.body))}catch(e){return reject(e)}}let n=0,b=[];req.on('data',x=>{n+=x.length;if(n>max){reject(Error('too big'));return;}b.push(x)});req.on('end',()=>{try{resolve(JSON.parse(Buffer.concat(b).toString('utf8')))}catch(e){reject(e)}});req.on('error',reject);});}
 module.exports=async(req,res)=>{
   res.setHeader('Cache-Control','no-store');
-  if(req.method==='GET')return send(res,200,{ready:!!gatewayToken(req),model:MODEL});
+  if(req.method==='GET'){
+    const {booking}=await launchSettings().catch(()=>({booking:''}));
+    return send(res,200,{ready:!!gatewayToken(req),model:MODEL,booking});
+  }
   if(req.method!=='POST')return send(res,405,{error:'Method not allowed'});
   // Same-origin browsers only; no CORS / credentials shared with other websites.
   const origin=req.headers.origin,host=req.headers.host;
@@ -41,6 +44,11 @@ module.exports=async(req,res)=>{
       if(body.action==='inbox-summary')return send(res,200,await inbox.summary());
       if(body.action==='inbox-list')return send(res,200,await inbox.list());
       const ok=await inbox.setState(body.id,body.state);return send(res,ok?200:400,{ok});
+    }
+    if(body.action==='launch-settings'){
+      if(!owner)return send(res,403,{error:'Studio only'});
+      const settings=await launchSettings(body.settings);
+      return send(res,settings?200:400,settings||{error:'Invalid booking URL or references'});
     }
     if(body.action==='memory'){
       if(!owner)return send(res,403,{error:'Studio only'});

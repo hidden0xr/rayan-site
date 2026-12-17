@@ -121,11 +121,27 @@ export function openGuide(){
     const f=el('form','rf-request-form');
     function field(label,control){const l=el('label','rf-request-field');l.append(el('span','',label),control);f.append(l);return control;}
     const kind=el('select');for(const [value,label] of [['project',t('مشروع أو خدمة','Project or service')],['meeting',t('اجتماع أو استشارة','Meeting or consultation')],['hiring',t('فرصة وظيفية','Career opportunity')],['collaboration',t('تعاون','Collaboration')],['other',t('أخرى','Other')]]){const option=el('option','',label);option.value=value;kind.append(option);}
+    if(/(?:\b(?:appointment|meeting|consultation)\b|موعد|اجتماع|استشارة)/iu.test(prefill))kind.value='meeting';
     field(t('نوع الطلب','Request type'),kind);
+    const booking=el('a','rf-quick-action',t('عرض المواعيد المتاحة','View available appointments'));
+    booking.hidden=true;
+    booking.target='_blank';
+    booking.rel='noopener noreferrer';
+    f.append(booking);
+    const updateBooking=()=>{booking.hidden=kind.value!=='meeting'||!booking.hasAttribute('href');};
+    kind.addEventListener('change',updateBooking);
+    fetch('/api/guide').then(r=>r.ok?r.json():null).then(data=>{
+      if(!/^https:\/\/(?:calendar\.app\.google|calendar\.google\.com)\//.test(data?.booking||''))return;
+      booking.href=data.booking;
+      updateBooking();
+    }).catch(()=>{});
     const details=field(t('وصف الطلب','What do you need?'),el('textarea'));details.required=true;details.minLength=10;details.maxLength=1200;details.rows=3;details.value=prefill.slice(0,1000);details.placeholder=t('مثال: نحتاج نظامًا لإدارة طلبات العملاء...','Example: We need a customer request management system...');
     const name=field(t('اسمك أو الجهة (اختياري)','Name or company (optional)'),el('input'));name.maxLength=120;
     const timing=field(t('التوقيت المفضل (اختياري)','Preferred timing (optional)'),el('input'));timing.maxLength=300;timing.placeholder=t('مثال: الأسبوع القادم','Example: next week');
-    const next=el('button','rf-review',t('راجع الطلب','Review request'));next.type='submit';const feedback=el('p','rf-request-note');feedback.setAttribute('role','status');f.append(next,feedback);box.append(f);feed.append(box);
+    const whatsApp=[...document.querySelectorAll('a[href^="https://wa.me/"]')].find(a=>/^https:\/\/wa\.me\/\d+/.test(a.href))?.href;
+    const direct=whatsApp?el('a','rf-quick-action',t('التواصل عبر واتساب','Contact via WhatsApp')):null;
+    if(direct){direct.href=whatsApp;direct.target='_blank';direct.rel='noopener noreferrer';}
+    const next=el('button','rf-review',t('راجع الطلب','Review request'));next.type='submit';const feedback=el('p','rf-request-note');feedback.setAttribute('role','status');f.append(next,feedback);if(direct)f.append(direct);box.append(f);feed.append(box);
     f.onsubmit=async e=>{e.preventDefault();next.disabled=true;feedback.textContent=t('جارٍ تجهيز الطلب…','Preparing the request…');try{const r=await fetch('/api/guide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'prepare-request',draft:{kind:kind.value,summary:details.value,name:name.value,preferred:timing.value}})});const proposal=await r.json();if(!r.ok||!proposal.ticket)throw Error();const container=el('div');box.replaceWith(container);showProposal(proposal,container);scrollFeed();}catch{feedback.textContent=t('تعذر تجهيز الطلب. جرّب بعد قليل أو تواصل عبر واتساب.','Could not prepare the request. Try again or use WhatsApp.');next.disabled=false;}};
     details.focus({preventScroll:true});scrollFeed();
   }
