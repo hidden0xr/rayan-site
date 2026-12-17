@@ -36,7 +36,7 @@ function contextFor(d,ctx,scope,question){
 }
 async function applyPlan(d,theme,proposal,context,ctx){
  S.validate(proposal,context);
- const draft=new DOMParser().parseFromString(serialize(d),'text/html'), nextTheme={...theme}, list=ctx.collectOn(draft);
+ const draft=proposal.changes.every(x=>x.op==='theme')?d:d.cloneNode(true), nextTheme={...theme}, list=ctx.collectOn(draft);
  for(const x of proposal.changes){
   if(x.op==='contact_link'){
    const a=all('#contact a[href]',draft)[Number(x.id.slice(5))];if(!a)throw Error('Link missing');a.setAttribute('href',x.url);
@@ -75,7 +75,7 @@ async function applyPlan(d,theme,proposal,context,ctx){
    if(x.op==='shot_source'){let info;try{info=JSON.parse(p.dataset.shotInfo||'{}');}catch{info={};}info[x.shot]={...info[x.shot],url:x.url};p.dataset.shotInfo=JSON.stringify(info);}
   }
  }
- CMSTools.renumberProjects(draft);return {doc:draft,theme:nextTheme};
+ if(proposal.changes.some(x=>['project_add','project_move','project_visibility'].includes(x.op)))CMSTools.renumberProjects(draft);return {doc:draft,theme:nextTheme};
 }
 const descriptions={contact_link:'رابط التواصل',image:'استبدال الصورة',study_add:'إضافة فقرة لدراسة المشروع',text:'تعديل النص باللغتين',theme:'لون الموقع',project_visibility:'ظهور المشروع',project_move:'ترتيب المشروع',project_url:'رابط المشروع',project_color:'لون المشروع',shot_source:'مصدر لقطة الشاشة (ليس التقاطًا)',project_add:'مشروع جديد',section_add:'قسم جديد',section_hide:'ظهور القسم'};
 function describe(x,c){
