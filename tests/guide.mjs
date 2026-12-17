@@ -31,6 +31,7 @@ try{
   assert(docs.some(d=>d.id==='cv-skills'&&d.en.includes('TypeScript')));
   assert(docs.some(d=>d.id==='cv-education'&&d.en.includes('2028')));
   assert(g.retrieve(docs,'What are his skills?').some(d=>d.id==='cv-skills'));
+  assert(g.retrieve(docs,'وش يدرس ريان، وما اللغات البرمجية؟').some(d=>d.id==='cv-education'));
   assert(docs.find(d=>d.id==='case-raqeeb'&&d.text.length>300));
   const additional=g.corpus(source+'<section data-studio-section="test-visible"><h2>Research</h2><p>Experiment</p></section><section data-studio-section="test-hidden" hidden=""><h2>Hidden</h2><p>Secret draft</p></section>');
   assert(additional.some(d=>d.id==='section-test-visible'));assert(!additional.some(d=>d.id==='section-test-hidden'));
