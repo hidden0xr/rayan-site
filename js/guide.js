@@ -68,7 +68,24 @@ export function openGuide(){
   const compose=el('div','rf-guide-compose'),form=el('form','rf-guide-form'),input=el('textarea','rf-guide-input');input.rows=1;input.maxLength=1000;input.placeholder=t('اكتب سؤالك لراء…','Ask RAA a question…');input.setAttribute('aria-label',t('اكتب سؤالك…','Ask a question…'));input.required=true;
   const send=el('button','rf-guide-send');send.type='submit';send.setAttribute('aria-label',t('إرسال','Send'));send.append(el('span','',t('إرسال','Send')),el('span','rf-send-icon','↑'));
   const notice=el('small','rf-guide-notice',t('راء مساعد AI وليس ريان شخصيًا. تُرسل الأسئلة إلى المودل؛ تجنب البيانات الحساسة.','RAA is AI, not Rayan himself. Questions go to the model; avoid sensitive information.'));
-  form.append(input,send);compose.append(form,notice);chat.append(feed,compose);body.append(stage,chat,aside);dialog.append(head,body);document.body.append(dialog);
+  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  let recognition=null,micActive=false;
+  const mic=el('button','rf-mic',t('إملاء','Dictate'));mic.type='button';mic.setAttribute('aria-pressed','false');mic.hidden=!Recognition;
+  mic.title=t('يحوّل متصفحك الكلام إلى نص، وقد يستخدم خدمة خارجية. تراجع النص قبل الإرسال.','Your browser transcribes speech and may use an external service. Review the text before sending.');
+  const micNotice=el('span','rf-mic-notice');micNotice.setAttribute('role','status');
+  function stopMic(){if(recognition){try{recognition.abort();}catch{}recognition=null;}micActive=false;mic.setAttribute('aria-pressed','false');mic.textContent=t('إملاء','Dictate');}
+  mic.onclick=()=>{
+    if(micActive){stopMic();micNotice.textContent='';return;}
+    if(!Recognition||busy)return;
+    stopVoice();
+    const r=new Recognition();recognition=r;r.lang=en?'en-US':'ar-SA';r.continuous=false;r.interimResults=false;
+    r.onstart=()=>{if(recognition!==r)return;micActive=true;mic.setAttribute('aria-pressed','true');mic.textContent=t('إيقاف','Stop');micNotice.textContent=t('استمع الآن. راجع النص قبل الإرسال.','Listening. Review the text before sending.');setState('listening',t('أستمع إليك','Listening'));};
+    r.onresult=e=>{if(recognition!==r)return;const spoken=Array.from(e.results).map(x=>x[0].transcript).join(' ');input.value=(input.value+' '+spoken).trim().slice(0,1000);micNotice.textContent=t('راجع النص ثم أرسله.','Review the text, then send it.');};
+    r.onerror=()=>{if(recognition===r)micNotice.textContent=t('تعذر الإملاء. يمكنك الكتابة.','Dictation unavailable. You can type.');};
+    r.onend=()=>{if(recognition!==r)return;stopMic();if(!busy)setState('ready',t('جاهز للمحادثة','Ready to chat'));};
+    try{micNotice.textContent=t('قد يستخدم المتصفح خدمة للتعرّف على الكلام.','Your browser may use a speech recognition service.');r.start();}catch{stopMic();micNotice.textContent=t('تعذر الإملاء. يمكنك الكتابة.','Dictation unavailable. You can type.');}
+  };
+  form.append(input,mic,send);compose.append(form,micNotice,notice);chat.append(feed,compose);body.append(stage,chat,aside);dialog.append(head,body);document.body.append(dialog);
   let busy=false,controller,request=0;
   const setState=(mode,label)=>{dialog.dataset.state=mode;stateText.textContent=label;human?.state(mode);};
   function putWelcome(){
@@ -133,7 +150,7 @@ export function openGuide(){
     return (stage,text='')=>{labels.forEach((x,i)=>{x.dataset.step=i<stage?'done':i===stage?'active':'waiting';});detail.textContent=text;};
   }
   function addCopy(box,text){const b=el('button','rf-copy',t('نسخ الرد','Copy answer'));b.type='button';b.onclick=async()=>{try{await navigator.clipboard.writeText(text.replace(/\[[a-z0-9-]+\]/gi,''));b.textContent=t('تم النسخ','Copied');}catch{b.textContent=t('حدد النص لنسخه','Select text to copy');}};box.append(b);}
-  function start(){stopVoice();spokenAnswer='';history=[];transcript=[];lastEvidence=[];lastQuestion='';putWelcome();evidence([],true);setState('ready',t('جاهز للمحادثة','Ready to chat'));}
+  function start(){stopMic();micNotice.textContent='';stopVoice();spokenAnswer='';history=[];transcript=[];lastEvidence=[];lastQuestion='';putWelcome();evidence([],true);setState('ready',t('جاهز للمحادثة','Ready to chat'));}
   reset.onclick=()=>{request++;controller?.abort();busy=false;send.disabled=false;start();input.focus();};
   if(transcript.length){for(const m of transcript){const a=message(m.role,m.text,m.items);if(m.role==='assistant'){addCopy(a.box,m.text);if(m.proposal)showProposal(m.proposal,a.box);}}evidence(lastEvidence);setState('ready',t('جاهز للمحادثة','Ready to chat'));scrollFeed();}
   else start();
@@ -142,7 +159,7 @@ export function openGuide(){
   input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();form.requestSubmit();}});
   form.onsubmit=e=>{e.preventDefault();ask(input.value);};
   async function ask(value){
-    const q=value.trim();if(!q||busy)return;busy=true;send.disabled=true;const seq=++request;lastQuestion=q;stopVoice();
+    const q=value.trim();if(!q||busy)return;busy=true;send.disabled=true;const seq=++request;lastQuestion=q;stopMic();micNotice.textContent='';stopVoice();
     welcome.remove();suggestions.remove();input.value='';message('visitor',q);transcript.push({role:'visitor',text:q});
     const status=message('assistant',t('أبحث في أعمال ريان…','Looking through Rayan’s work…'));status.box.classList.add('rf-pending');const progress=processPanel(status.box);progress(0);
     setState('thinking',t('أسترجع الأدلة وأحلّل سؤالك','Retrieving evidence and reasoning'));scrollFeed();controller=new AbortController();
@@ -178,7 +195,7 @@ export function openGuide(){
       const retry=el('button','rf-copy',t('حاول مجددًا','Try again'));retry.type='button';retry.onclick=()=>{if(!busy){status.box.remove();ask(q);}};status.box.append(retry);setState('error',t('تعذر الاتصال','Connection unavailable'));
     }finally{if(seq===request){busy=false;send.disabled=false;scrollFeed();}}
   }
-  dialog.addEventListener('close',()=>{request++;controller?.abort();stopVoice();releaseHuman();document.getElementById('rf-guide-launch')?.focus();},{once:true});dialog.showModal();input.focus({preventScroll:true});setState('ready',t('جاهز للمحادثة','Ready to chat'));scrollFeed();
+  dialog.addEventListener('close',()=>{request++;controller?.abort();stopMic();stopVoice();releaseHuman();document.getElementById('rf-guide-launch')?.focus();},{once:true});dialog.showModal();input.focus({preventScroll:true});setState('ready',t('جاهز للمحادثة','Ready to chat'));scrollFeed();
   if(navigator.connection?.saveData||navigator.deviceMemory&&navigator.deviceMemory<2){hideModel.setAttribute('aria-pressed','true');hideModel.textContent=t('عرض الشخصية','Show character');fallback.lastChild.textContent=t('الوضع الخفيف','Lightweight mode');persona.dataset.model='off';}
   else loadHuman();
 }
