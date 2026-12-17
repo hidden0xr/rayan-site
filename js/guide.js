@@ -14,57 +14,35 @@ export function openGuide(){
   reset.type=close.type='button';close.setAttribute('aria-label',t('إغلاق','Close'));close.onclick=()=>dialog.close();controls.append(reset,close);head.append(brand,controls);
   const body=el('div','rf-guide-body'),chat=el('section','rf-guide-chat'),feed=el('div','rf-guide-feed');
   feed.setAttribute('role','log');feed.setAttribute('aria-live','polite');feed.setAttribute('aria-label',t('المحادثة','Conversation'));
-  const welcome=el('div','rf-guide-welcome'),welcomeHead=el('h3','',t('كيف أقدر أساعدك؟','How can I help?'));
-  welcome.append(welcomeHead,el('p','rf-guide-intro',t('اسألني عن أعمال ريان، أو ناقش فكرة، أو نسّق معه.','Discuss a challenge your company faces, or ask about an idea or project. I’ll show the relevant work, without making promises on Rayan’s behalf.')));
+  const welcome=el('div','rf-guide-welcome'),welcomeHead=el('h3','',t('اسأل عن أعمال ريان','Ask about Rayan’s work'));
+  welcome.append(welcomeHead,el('p','rf-guide-intro',t('استكشف المشاريع أو نسّق تعاونًا مع ريان.','Explore Rayan’s projects or discuss a collaboration.')));
   const suggestions=el('div','rf-guide-suggestions');
   const questions=[
     [t('عندي تحدٍ في شركتي','I have a challenge at my company'),t('ساعدني أفهم كيف يمكن لريان أن يساهم في حل تحدٍ في شركتي، واسألني عما تحتاج معرفته.','Help me understand how Rayan might contribute to a challenge at my company. Ask what you need to know.'),t('ناقش معي المشكلة مرورًا بالأدلة','Discuss the problem and relevant evidence')],
     [t('أبغى أشوف دليل على قدراته','Show me evidence of his skills'),t('ما أقوى دليل على قدرات ريان التقنية؟','What demonstrates Rayan’s technical capabilities?'),t('استكشف مشاريع فعلية','Explore actual projects')],
     [t('نفكر نتعاون معه','We’re considering working together'),t('كيف يمكن لريان المساهمة في فريقنا؟','How could Rayan contribute to our team?'),t('اعرف مجالات التعاون الممكنة','Explore possible collaboration')]
   ];
-  const aside=el('aside','rf-guide-evidence'),portrait=el('section','rf-portrait'),persona=el('div','rf-human'),state=el('div','rf-state'),stateDot=el('span','rf-state-dot'),stateText=el('span','','');
-  const stage=el('section','rf-stage'),identity=el('div','rf-stage-identity');
-  identity.append(el('div','rf-stage-name',t('راء','RAA')),el('p','',t('مساعد رقمي بالذكاء الاصطناعي','AI-powered digital assistant')));
-  persona.setAttribute('aria-hidden','true');
-  const fallback=el('div','rf-human-fallback');fallback.append(el('span','rf-human-letter',t('ر','R')),el('span','rf-avatar-note',t('جارٍ تجهيز الشخصية…','Loading the character…')));persona.append(fallback);
-  const audio=el('button','rf-voice',t('تشغيل الصوت','Enable voice'));audio.type='button';audio.setAttribute('aria-pressed','false');audio.hidden=!('speechSynthesis' in window);
-  const hideModel=el('button','rf-voice',t('إخفاء الشخصية','Hide character'));hideModel.type='button';hideModel.setAttribute('aria-pressed','false');
-  const caption=el('p','rf-stage-caption',t('شخصية افتراضية، وليست صورة مطابقة لريان.','Virtual character, not a likeness of Rayan.'));
-  const stageTools=el('div','rf-stage-tools');stageTools.append(audio,hideModel);
-  stage.append(identity,portrait,stageTools,caption);
-  let human=null,avatarAbort=null,avatarGeneration=0,voiceEnabled=false,spokenAnswer='',utterance=null,voiceGen=0;
-  function stopVoice(){voiceGen++;if(utterance){try{speechSynthesis.cancel();}catch{}utterance=null;}human?.speech(false);}
+  const aside=el('aside','rf-guide-evidence'),state=el('div','rf-state'),stateText=el('span','');
+  state.setAttribute('role','status');state.append(stateText);heading.append(state);
+  const audio=el('button','rf-voice',t('الصوت','Voice'));audio.type='button';audio.setAttribute('aria-pressed','false');audio.hidden=!('speechSynthesis' in window);controls.prepend(audio);
+  let voiceEnabled=false,spokenAnswer='',utterance=null,voiceGen=0;
+  function stopVoice(){voiceGen++;if(utterance){try{speechSynthesis.cancel();}catch{}utterance=null;}}
   function speak(text){
-    spokenAnswer=String(text||'').replace(/\[[a-z0-9-]+\]/gi,'').replace(/\*\*/g,'').trim();
+    spokenAnswer=String(text||'').replace(/\[[a-z0-9-]+\]/gi,'').replace(/\*+/g,'').trim();
     if(!voiceEnabled||!spokenAnswer)return;
-    stopVoice();const lang=en?'en':'ar',voices=speechSynthesis.getVoices(),voice=voices.find(v=>v.localService&&v.lang.toLowerCase().startsWith(lang));
-    if(!voice){voiceEnabled=false;audio.setAttribute('aria-pressed','false');audio.textContent=t('الصوت المحلي غير متاح','Local voice unavailable');return;}
+    stopVoice();const lang=en?'en':'ar',voice=speechSynthesis.getVoices().find(v=>v.localService&&v.lang.toLowerCase().startsWith(lang));
+    if(!voice){voiceEnabled=false;audio.setAttribute('aria-pressed','false');audio.textContent=t('الصوت غير متاح','Voice unavailable');return;}
     const generation=voiceGen,u=new SpeechSynthesisUtterance(spokenAnswer);utterance=u;u.lang=voice.lang;u.voice=voice;u.rate=.94;
-    u.onstart=()=>{if(generation===voiceGen){human?.speech(true);setState('speaking',t('أتحدث الآن','Speaking'));}};
-    u.onboundary=e=>{if(generation===voiceGen)human?.boundary(spokenAnswer.slice(e.charIndex,e.charIndex+(e.charLength||8)));};
-    const finish=()=>{if(generation!==voiceGen)return;utterance=null;human?.speech(false);setState('answered',t('تمت الإجابة','Answered'));};
+    u.onstart=()=>{if(generation===voiceGen)setState('speaking',t('قراءة الرد','Reading answer'));};
+    const finish=()=>{if(generation!==voiceGen)return;utterance=null;setState('answered',t('تمت الإجابة','Answered'));};
     u.onend=finish;u.onerror=finish;speechSynthesis.speak(u);
   }
-  audio.onclick=()=>{voiceEnabled=!voiceEnabled;audio.setAttribute('aria-pressed',String(voiceEnabled));audio.textContent=voiceEnabled?t('إيقاف الصوت','Mute voice'):t('تشغيل الصوت','Enable voice');if(voiceEnabled&&spokenAnswer)speak(spokenAnswer);else if(!voiceEnabled){stopVoice();if(dialog.dataset.state==='speaking')setState('answered',t('تمت الإجابة','Answered'));}};
-  function releaseHuman(){avatarGeneration++;avatarAbort?.abort();human?.dispose();human=null;persona.replaceChildren(fallback);}
-  async function loadHuman(){
-    const generation=++avatarGeneration;avatarAbort=new AbortController();const signal=avatarAbort.signal;
-    persona.dataset.model='loading';fallback.lastChild.textContent=t('جارٍ تجهيز الشخصية…','Loading the character…');
-    try{
-      if(!('WebGL2RenderingContext' in window))throw Error('WebGL unavailable');
-      const {mountHuman}=await import('/js/raa-human.js');
-      if(signal.aborted||generation!==avatarGeneration)return;
-      const instance=await mountHuman(persona,{signal});
-      if(signal.aborted||generation!==avatarGeneration){instance.dispose();return;}
-      human=instance;persona.dataset.model='ready';human.state(dialog.dataset.state);
-    }catch{if(signal.aborted||generation!==avatarGeneration)return;persona.dataset.model='failed';fallback.lastChild.textContent=t('تعذر تحميل الشخصية. المحادثة تعمل.','Character unavailable. Conversation still works.');hideModel.setAttribute('aria-pressed','true');hideModel.textContent=t('إعادة تحميل الشخصية','Retry character');}
-  }
-  hideModel.onclick=()=>{if(hideModel.getAttribute('aria-pressed')==='true'){hideModel.setAttribute('aria-pressed','false');hideModel.textContent=t('إخفاء الشخصية','Hide character');loadHuman();}else{releaseHuman();hideModel.setAttribute('aria-pressed','true');hideModel.textContent=t('عرض الشخصية','Show character');fallback.lastChild.textContent=t('الوضع الخفيف','Lightweight mode');persona.dataset.model='off';}};
-  state.setAttribute('role','status');state.append(stateDot,stateText);portrait.append(persona,state);
+  audio.onclick=()=>{voiceEnabled=!voiceEnabled;audio.setAttribute('aria-pressed',String(voiceEnabled));audio.textContent=voiceEnabled?t('إيقاف الصوت','Mute'):t('الصوت','Voice');if(voiceEnabled&&spokenAnswer)speak(spokenAnswer);else if(!voiceEnabled){stopVoice();if(dialog.dataset.state==='speaking')setState('answered',t('تمت الإجابة','Answered'));}};
   const evidenceHead=el('div','rf-evidence-heading');evidenceHead.append(el('h3','',t('الأدلة','Evidence')),el('span','rf-evidence-count',''));
   const refs=el('div','rf-guide-refs');refs.id='rf-guide-refs';aside.append(evidenceHead,refs);
+  let contactLink;
   const wa=[...document.querySelectorAll('#contact a[href]')].find(a=>{try{const u=new URL(a.href);return u.protocol==='https:'&&u.hostname==='wa.me';}catch{return false;}});
-  if(wa){const a=el('a','rf-guide-contact',t('تواصل مباشرة مع ريان','Contact Rayan directly'));a.href=wa.href;a.target='_blank';a.rel='noopener noreferrer';a.append(el('span','rf-arrow','↗'));aside.append(a);}
+  if(wa){const a=el('a','rf-guide-contact',t('تواصل مباشرة مع ريان','Contact Rayan directly'));a.href=wa.href;a.target='_blank';a.rel='noopener noreferrer';a.append(el('span','rf-arrow','↗'));contactLink=a;}
   const compose=el('div','rf-guide-compose'),form=el('form','rf-guide-form'),input=el('textarea','rf-guide-input');input.rows=1;input.maxLength=1000;input.placeholder=t('اكتب سؤالك لراء…','Ask RAA a question…');input.setAttribute('aria-label',t('اكتب سؤالك…','Ask a question…'));input.required=true;
   const send=el('button','rf-guide-send');send.type='submit';send.setAttribute('aria-label',t('إرسال','Send'));send.append(el('span','',t('إرسال','Send')),el('span','rf-send-icon','↑'));
   const notice=el('small','rf-guide-notice',t('راء مساعد AI وليس ريان شخصيًا. تُرسل الأسئلة إلى المودل؛ تجنب البيانات الحساسة.','RAA is AI, not Rayan himself. Questions go to the model; avoid sensitive information.'));
@@ -85,24 +63,20 @@ export function openGuide(){
     r.onend=()=>{if(recognition!==r)return;stopMic();if(!busy)setState('ready',t('جاهز للمحادثة','Ready to chat'));};
     try{micNotice.textContent=t('قد يستخدم المتصفح خدمة للتعرّف على الكلام.','Your browser may use a speech recognition service.');r.start();}catch{stopMic();micNotice.textContent=t('تعذر الإملاء. يمكنك الكتابة.','Dictation unavailable. You can type.');}
   };
-  form.append(input,mic,send);compose.append(form,micNotice,notice);chat.append(feed,compose);body.append(stage,chat,aside);dialog.append(head,body);document.body.append(dialog);
+  form.append(input,mic,send);compose.append(form,micNotice,notice);if(contactLink)compose.append(contactLink);chat.append(feed,compose);body.append(chat);dialog.append(head,body);document.body.append(dialog);
   let busy=false,controller,request=0;
-  const setState=(mode,label)=>{dialog.dataset.state=mode;stateText.textContent=label;human?.state(mode);};
+  const setState=(mode,label)=>{dialog.dataset.state=mode;stateText.textContent=label;};
   function putWelcome(){
     feed.replaceChildren(welcome,suggestions);suggestions.replaceChildren();
     for(const [label,q,subtitle] of questions){const b=el('button','rf-question');b.type='button';const txt=el('span','rf-question-text');txt.append(el('strong','',label),el('small','',subtitle));b.append(txt,el('span','rf-question-arrow',en?'→':'←'));b.onclick=()=>ask(q);suggestions.append(b);}
   }
   function projectTitle(d){if(!d.project)return d.title;return document.querySelector('.hud__p[data-s="'+CSS.escape(d.project)+'"] .hud__t')?.textContent.trim()||d.title;}
   function evidence(items,initial=false,retrieved=false){
-    refs.replaceChildren();evidenceHead.firstChild.textContent=initial?t('من أعمال ريان','Explore Rayan’s work'):retrieved?t('مراجع قيد المراجعة','Retrieved references'):t('الأدلة','Evidence');evidenceHead.lastChild.textContent=initial?'':items.length?String(items.length):'';
-    if(initial){const order=(window.PROJECT_ORDER||[]).filter(k=>document.getElementById('dossier-'+k));items=[...new Set([order[0],order.at(-1)])].filter(Boolean).map(project=>({project,title:window.PROJECTS?.[project]?.en||project}));}
-    if(!items.length){refs.append(el('p','rf-guide-empty',initial?t('ستظهر هنا الأعمال المرتبطة بسؤالك.','Relevant work will appear here.'):t('لم تُذكر مراجع لهذه الإجابة.','No references were cited in this answer.')));return;}
+    aside.remove();refs.replaceChildren();if(initial||!items.length||retrieved)return;feed.append(aside);evidenceHead.lastChild.textContent=String(items.length);
     items.forEach((d,i)=>{
       const card=el('article','rf-guide-source');card.id='rf-reference-'+(i+1);card.tabIndex=-1;
       const dossier=d.project&&document.getElementById('dossier-'+d.project);
-      const image=dossier?.querySelector('.cs__shot--hero img');
-      if(image?.src){const img=el('img','rf-evidence-image');img.src=image.src;img.alt=image.alt||'';img.loading='lazy';img.decoding='async';img.onerror=()=>img.remove();card.append(img);}
-      const info=el('div','rf-source-info');if(!initial&&!retrieved)info.append(el('span','rf-source-number',String(i+1)));info.append(el('strong','',projectTitle(d)));card.append(info);
+      const info=el('div','rf-source-info');info.append(el('span','rf-source-number',String(i+1)));info.append(el('strong','',projectTitle(d)));card.append(info);
       if(dossier){const b=el('button','rf-source-link',t('عرض دراسة المشروع','Read the case study'));b.type='button';b.append(el('span','','↗'));b.onclick=()=>{dialog.close();dossier.showModal();};card.append(b);}
       else if(d.id==='career'||d.id==='profile'){const b=el('button','rf-source-link',t('عرض المسار','View the journey'));b.type='button';b.onclick=()=>{dialog.close();document.getElementById('path')?.scrollIntoView();};card.append(b);}
       refs.append(card);
@@ -117,7 +91,7 @@ export function openGuide(){
   }
   function renderText(node,text,items){
     node.replaceChildren();const ids=new Map(items.map((d,i)=>[d.id,i+1]));
-    const clean=String(text).replace(/\*\*/g,'');
+    const clean=String(text).replace(/\*+/g,'');
     for(const part of clean.split(/(\[[a-z0-9-]+\])/gi)){
       const id=part.slice(1,-1),n=ids.get(id);
       if(n){const b=el('button','rf-citation',String(n));b.type='button';b.setAttribute('aria-label',t('عرض الدليل ','View evidence ')+n);b.onclick=()=>{evidence(items);lastEvidence=items;const card=document.getElementById('rf-reference-'+n);card?.scrollIntoView({block:'nearest',behavior:'auto'});card?.focus({preventScroll:true});};node.append(b);}
@@ -160,7 +134,7 @@ export function openGuide(){
   form.onsubmit=e=>{e.preventDefault();ask(input.value);};
   async function ask(value){
     const q=value.trim();if(!q||busy)return;busy=true;send.disabled=true;const seq=++request;lastQuestion=q;stopMic();micNotice.textContent='';stopVoice();
-    welcome.remove();suggestions.remove();input.value='';message('visitor',q);transcript.push({role:'visitor',text:q});
+    welcome.remove();suggestions.remove();aside.remove();input.value='';message('visitor',q);transcript.push({role:'visitor',text:q});
     const status=message('assistant',t('أبحث في أعمال ريان…','Looking through Rayan’s work…'));status.box.classList.add('rf-pending');const progress=processPanel(status.box);progress(0);
     setState('thinking',t('أسترجع الأدلة وأحلّل سؤالك','Retrieving evidence and reasoning'));scrollFeed();controller=new AbortController();
     try{
@@ -173,9 +147,9 @@ export function openGuide(){
         const handle=x=>{
           if(seq!==request)return;
           if(x.type==='scan'){progress(0);setState('thinking',t('أبحث في المعرفة المنشورة','Scanning published knowledge'));}
-          if(x.type==='matched'){const unique=[...new Set((x.items||[]).map(projectTitle))];matchedSummary=t('استرجع '+x.items.length+' مرجعًا من '+x.total,'Retrieved '+x.items.length+' of '+x.total+' references')+(unique.length?' · '+unique.join(en?', ':'، '):'');progress(1,matchedSummary);evidence([...new Map((x.items||[]).map(d=>[d.project||d.id,d])).values()],false,true);}
+          if(x.type==='matched'){const unique=[...new Set((x.items||[]).map(projectTitle))];matchedSummary=t('استرجع '+x.items.length+' مرجعًا من '+x.total,'Retrieved '+x.items.length+' of '+x.total+' references')+(unique.length?' · '+unique.join(en?', ':'، '):'');progress(1,matchedSummary);}
           if(x.type==='compose'){progress(2,matchedSummary);setState('thinking',t('أجهّز الرد استنادًا للمراجع','Preparing the grounded response'));}
-          if(x.type==='delta'){raw+=x.text;if(!gotDelta){gotDelta=true;status.box.classList.remove('rf-pending');status.box.classList.add('rf-writing');setState('writing',t('أكتب الرد الآن','Writing the response'));}const now=performance.now();if(now-lastPaint>55){status.content.textContent=raw.replace(/\[[a-z0-9-]+\]|\[[a-z0-9-]*$/gi,'').replace(/\*\*/g,'');lastPaint=now;scrollFeed();}}
+          if(x.type==='delta'){raw+=x.text;if(!gotDelta){gotDelta=true;status.box.classList.remove('rf-pending');status.box.classList.add('rf-writing');setState('writing',t('أكتب الرد الآن','Writing the response'));}const now=performance.now();if(now-lastPaint>55){status.content.textContent=raw.replace(/\[[a-z0-9-]+\]|\[[a-z0-9-]*$/gi,'').replace(/\*+/g,'');lastPaint=now;scrollFeed();}}
           if(x.type==='done')j=x;
           if(x.type==='error')throw errorFor(x.status);
         };
@@ -195,7 +169,5 @@ export function openGuide(){
       const retry=el('button','rf-copy',t('حاول مجددًا','Try again'));retry.type='button';retry.onclick=()=>{if(!busy){status.box.remove();ask(q);}};status.box.append(retry);setState('error',t('تعذر الاتصال','Connection unavailable'));
     }finally{if(seq===request){busy=false;send.disabled=false;scrollFeed();}}
   }
-  dialog.addEventListener('close',()=>{request++;controller?.abort();stopMic();stopVoice();releaseHuman();document.getElementById('rf-guide-launch')?.focus();},{once:true});dialog.showModal();input.focus({preventScroll:true});setState('ready',t('جاهز للمحادثة','Ready to chat'));scrollFeed();
-  if(navigator.connection?.saveData||navigator.deviceMemory&&navigator.deviceMemory<2){hideModel.setAttribute('aria-pressed','true');hideModel.textContent=t('عرض الشخصية','Show character');fallback.lastChild.textContent=t('الوضع الخفيف','Lightweight mode');persona.dataset.model='off';}
-  else loadHuman();
+  dialog.addEventListener('close',()=>{request++;controller?.abort();stopMic();stopVoice();document.getElementById('rf-guide-launch')?.focus();},{once:true});dialog.showModal();input.focus({preventScroll:true});setState('ready',t('جاهز للمحادثة','Ready to chat'));scrollFeed();
 }
