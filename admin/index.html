@@ -560,8 +560,8 @@ function pAssistant(pg) {
   q('#ai-send').classList.add('pri');
   q('#ai-send').onclick=async()=>{const question=q('#ai-question').value.trim();if(!question)return;q('#ai-send').disabled=true;q('#ai-clear').disabled=true;status('جارٍ استرجاع البيانات وتحليل السؤال…');try{const j=await call({question,history:turns,useMemory:q('#ai-use-memory').checked});turns.push({role:'user',content:question},{role:'assistant',content:j.answer});if(turns.length>6)turns.splice(0,turns.length-6);const own=h('<div class="raa-owner-turn visitor"><b>أنت</b><p></p></div>'),reply=h('<div class="raa-owner-turn assistant"><b>راء</b><p></p></div>');own.querySelector('p').textContent=question;reply.querySelector('p').textContent=j.answer.replace(/\*\*/g,'');q('#ai-result').append(own,reply);q('#ai-question').value='';status('تمت الإجابة.');}catch(e){status(e.message);}finally{q('#ai-send').disabled=false;q('#ai-clear').disabled=false;}};
   q('#ai-clear').onclick=()=>{turns.length=0;q('#ai-result').textContent='';status('محادثة جديدة.');};
-  StudioAgentEditor.mount(pg,{getDoc:()=>doc,getTheme:()=>theme,getThemeFile:()=>changes['css/theme.css'],assets:()=>S.tree,imageSize:path=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve({width:image.naturalWidth,height:image.naturalHeight});image.onerror=()=>reject(Error('تعذر تحميل الصورة المختارة'));image.src=fileUrl(path);}),baseTheme:cssRoot,collectOn,groupOf,request:call,
-    preview:()=>$('#pvBtn').click(),commit:(next,nextTheme,restoreFile)=>{doc=next;collect();if(JSON.stringify(nextTheme)!==JSON.stringify(theme)){theme=nextTheme;saveTheme();}if(restoreFile!==undefined){if(restoreFile)changes['css/theme.css']=restoreFile;else delete changes['css/theme.css'];}touch();reloadFrame();}});
+  StudioAgentEditor.mount(pg,{getDoc:()=>doc,getTheme:()=>theme,getThemeFile:()=>changes['css/theme.css'],getAttachmentDrafts:()=>Object.fromEntries(Object.entries(changes).filter(([k])=>/^docs\/|^img\/att-/.test(k))),encodeImage,assets:()=>[...new Set([...S.tree,...Object.keys(changes)])],imageSize:path=>new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve({width:image.naturalWidth,height:image.naturalHeight});image.onerror=()=>reject(Error('تعذر تحميل الصورة المختارة'));image.src=fileUrl(path);}),baseTheme:cssRoot,collectOn,groupOf,request:call,
+    preview:()=>$('#pvBtn').click(),commit:(next,nextTheme,restoreFile,staged={},restoreAttachments)=>{if(restoreAttachments!==undefined){for(const k of Object.keys(changes))if(/^docs\/|^img\/att-/.test(k))delete changes[k];Object.assign(changes,restoreAttachments);}Object.assign(changes,staged);doc=next;collect();if(JSON.stringify(nextTheme)!==JSON.stringify(theme)){theme=nextTheme;saveTheme();}if(restoreFile!==undefined){if(restoreFile)changes['css/theme.css']=restoreFile;else delete changes['css/theme.css'];}touch();reloadFrame();}});
 
 }
 function pHome(pg) {
@@ -738,7 +738,7 @@ async function encodeImage(file, path, maxW) {
   if (/\.svg$/i.test(path)) { const t = await file.text(); return { text: t, type: 'image/svg+xml', preview: URL.createObjectURL(file) }; }
   const bm = await createImageBitmap(file);
   const s = Math.min(1, Math.min(maxW, 2400) / bm.width), w = Math.round(bm.width * s), hh = Math.round(bm.height * s);
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = hh; cv.getContext('2d').drawImage(bm, 0, 0, w, hh);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = hh; cv.getContext('2d').drawImage(bm, 0, 0, w, hh); bm.close();
   const type = /\.png$/i.test(path) ? 'image/png' : /\.jpe?g$/i.test(path) ? 'image/jpeg' : 'image/webp';
   const blob = await new Promise(r => cv.toBlob(r, type, .86)); if (!blob) throw new Error('encode');
   const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(',')[1]); fr.readAsDataURL(blob); });
