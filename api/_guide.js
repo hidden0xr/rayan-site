@@ -37,6 +37,11 @@ function corpus(source){
   }
   const path=source.match(/<section\b[^>]*\bid\s*=\s*["']path["'][^>]*>([\s\S]*?)<\/section>/i);
   if(path)docs.push({id:'career',title:'Path / المسار',type:'profile',text:(clean(path[1])+' '+enText(path[1])).slice(0,4400)});
+  for(const m of source.matchAll(/<section\b([^>]*\bdata-studio-section=[^>]*)>([\s\S]*?)<\/section>/gi)){
+    const key=attr(m[1],'data-studio-section');if(!/^[a-z0-9-]{1,80}$/.test(key)||/\shidden(?:[\s=>]|$)/i.test(' '+m[1]))continue;
+    const title=clean(m[2].match(/<h2\b[^>]*>([\s\S]*?)<\/h2>/i)?.[1]||'Additional section');
+    docs.push({id:'section-'+key,title,type:'profile',text:(clean(m[2])+' '+enText(m[2])).slice(0,4000)});
+  }
   return docs.filter(d=>d.text.trim());
 }
 const norm=s=>String(s).toLowerCase().normalize('NFKD').replace(/[\u064b-\u065f\u0670]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');
