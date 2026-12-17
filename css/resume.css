@@ -1,4 +1,4 @@
-/* Résumé: the same palette, type system and controls as the portfolio. */
+/* R�sum�: the same palette, type system and controls as the portfolio. */
 .cv{position:relative;background:var(--night);color:var(--tent);padding:clamp(64px,9vw,136px) var(--pad);border-block-start:1px solid var(--dline);scroll-margin-top:64px}
 .cv__inner{max-width:var(--max);margin-inline:auto}
 .cv__header{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;padding-block-end:28px;border-block-end:1px solid var(--dline)}
@@ -26,7 +26,7 @@
 .cv-detail summary{display:flex;gap:10px;align-items:center;justify-content:space-between;cursor:pointer;color:var(--amber);font-weight:500;font-size:15.5px;list-style:none;min-height:40px}
 .cv-detail summary::-webkit-details-marker{display:none}
 .cv-detail summary::after{content:"+";font-size:25px;font-weight:400;line-height:1}
-.cv-detail[open] summary::after{content:"−"}
+.cv-detail[open] summary::after{content:"-"}
 .cv-detail__body{padding-block:8px;color:var(--tent)}
 .cv-detail__body ul{padding-inline-start:18px;list-style:disc;display:grid;gap:8px}
 .cv__textlink{display:inline-block;color:var(--amber);text-decoration:underline;margin-block-start:14px}
@@ -42,10 +42,35 @@
  .cv__header{align-items:flex-start}
  .cv__downloads{width:100%}
  .cv__downloads .btn{flex:1;min-width:0;white-space:normal;height:auto;min-height:44px;text-align:center;padding:9px 12px}
- .nav__links:has(.nav__resume){display:flex;margin-inline-start:auto}
- .nav__links:has(.nav__resume) a:not(.nav__resume){display:none}
- .nav__resume{font-size:13px!important;padding:6px 8px!important}
- .nav__links:has(.nav__resume)~.nav__lang{margin-inline-start:0}
 }
-@media(max-width:400px){.nav:has(.nav__resume){gap:6px;padding-inline:12px}.nav__id{gap:5px;font-size:13px}.nav__id svg{width:24px;height:24px}.nav__cta{padding-inline:10px;font-size:13px}}
+
+/* Preserve the document's logical reading and keyboard order in both languages. */
+.nav{gap:clamp(10px,1.1vw,20px)}
+.nav__id,.nav__links a,.nav__k,.nav__lang,.nav__cta{white-space:nowrap}
+.nav__id svg{flex:none}
+.nav__links{margin-inline:auto;gap:4px}
+.nav__links a{opacity:.88}
+.nav__links a[aria-current]{opacity:1}
+.nav__k{padding-inline:12px 8px}
+.nav__k kbd{direction:ltr;unicode-bidi:isolate}
+.nav :is(a,button):focus-visible{outline:2px solid currentColor;outline-offset:3px}
+@media (min-width:761px) and (max-width:980px){
+ .nav{padding-inline:clamp(16px,3vw,32px);gap:10px}
+ .nav__links a{padding-inline:10px}
+ .nav__k kbd{display:none}
+}
+@media (max-width:760px){
+ .nav{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:42px 42px;gap:3px 8px;height:99px;padding:6px clamp(12px,3vw,24px);background:#0a0f1c;box-shadow:0 1px 0 var(--dline)}
+ .nav.is-light{background:rgba(238,241,244,.97)}
+ .nav__id{grid-column:1;grid-row:1;min-width:0;font-size:13px;gap:6px}
+ .nav__id svg{width:24px;height:24px}
+ .nav__links{display:flex;grid-column:2/4;grid-row:1;justify-content:flex-end;margin:0;gap:0}
+ .nav__links a{font-size:13px;padding:10px clamp(7px,1.5vw,12px);min-height:42px;display:flex;align-items:center}
+ .nav__k{display:inline-flex;grid-column:1;grid-row:2;justify-self:start;height:42px;padding-inline:10px}
+ .nav__k span{display:inline;font-size:13px}
+ .nav__k kbd{display:none}
+ .nav__lang{grid-column:2;grid-row:2;justify-self:end;min-width:42px;height:42px;margin:0}
+ .nav__cta{grid-column:3;grid-row:2;height:42px;margin:0;padding-inline:12px;font-size:13px}
+ html{scroll-padding-top:105px}
+}
 @media(prefers-reduced-motion:reduce){.cv *{transition:none!important}}
