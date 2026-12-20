@@ -649,7 +649,77 @@ function pLive(pg) {
 }
 
 /* ----- content ----- */
+/* ---------- bilingual content preflight (no services or dependencies) ---------- */
+function auditContent(d) {
+  const records = [], missing = [], duplicates = [], groups = new Map();
+  const plain = value => {
+    const t = document.createElement('template');
+    t.innerHTML = value == null ? '' : String(value);
+    return t.content.textContent.replace(/[\s\u200b-\u200f\u202a-\u202e\u2066-\u2069]+/g,' ').trim();
+  };
+  const add = (el, kind, ar, en, section) => {
+    const a = plain(ar), e = plain(en);
+    if (!a && !e) return; // intentional empty placeholders, not one-sided translations
+    const group = section || groupOf(el)[0];
+    const row = {section:group,kind,ar:a,en:e};
+    records.push(row);
+    if (!a || !e) missing.push({ ...row, language:!a?'AR':'EN' });
+    if (kind === 'text') for (const [lang, value] of [['AR',a],['EN',e]]) {
+      const key = lang + ':' + value.normalize('NFKC').toLocaleLowerCase();
+      if (value.length < 55) continue; // repeated navigation and product names are valid
+      const prior = groups.get(key);
+      if (prior && prior !== group) duplicates.push({language:lang,first:prior,second:group,text:value});
+      else if (!prior) groups.set(key,group);
+    }
+  };
+  for (const el of d.querySelectorAll('body [data-en], body [data-en-label], body [data-en-ph], body [data-en-alt]')) {
+    if (el.closest('script,style,svg,template,.stage')) continue;
+    if (el.hasAttribute('data-en')) add(el,'text',el.innerHTML,el.getAttribute('data-en'));
+    for (const [kind,ar,en] of [['label','aria-label','data-en-label'],['placeholder','placeholder','data-en-ph'],['alt','alt','data-en-alt']]) {
+      if (el.hasAttribute(en)) add(el,kind,el.getAttribute(ar),el.getAttribute(en));
+    }
+  }
+  for (const [ar,en,kind] of [['title','x-title-en','title'],['description','x-description-en','description']]) {
+    const english=d.querySelector('meta[name="'+en+'"]');
+    if (english) add(d.head,kind,ar==='title'?d.title:d.querySelector('meta[name="description"]')?.content,english.content,'ظهور الموقع');
+  }
+  return {records,missing,duplicates};
+}
+function contentAuditCard(pg) {
+  const card=h('<section class="card"><h3 style="margin:0 0 6px">فحص المحتوى</h3><p class="mute" style="margin:0 0 12px">يكشف الترجمة الناقصة والجمل المتكررة حرفيًا بين الأقسام قبل النشر.</p><div class="row"><button class="btn sm pri" type="button" data-audit="run">افحص الآن</button><button class="btn sm" type="button" data-audit="export">تصدير المحتوى JSON</button></div><div data-audit="result" role="status" aria-live="polite" style="margin-top:10px"></div></section>');
+  pg.append(card);
+  const result=$('[data-audit="result"]',card);
+  const render=()=>{
+    const audit=auditContent(doc);
+    result.replaceChildren();
+    const summary=document.createElement('p');
+    summary.textContent=audit.records.length+' حقلًا مزدوج اللغة · '+audit.missing.length+' ترجمة ناقصة · '+audit.duplicates.length+' تكرار محتمل';
+    result.append(summary);
+    for (const issue of audit.missing) {
+      const p=document.createElement('p');
+      p.style.color='var(--bad)';p.textContent=issue.section+' · '+issue.language+' ناقصة: '+(issue.ar||issue.en).slice(0,150);
+      result.append(p);
+    }
+    for (const issue of audit.duplicates) {
+      const p=document.createElement('p');
+      p.className='mute';p.textContent=issue.first+' / '+issue.second+' · '+issue.text.slice(0,150);
+      result.append(p);
+    }
+    if (!audit.missing.length && !audit.duplicates.length) result.append(h('<span class="pill ok">لا توجد مشكلات في الحقول المفحوصة</span>'));
+    return audit;
+  };
+  $('[data-audit="run"]',card).onclick=render;
+  $('[data-audit="export"]',card).onclick=()=>{
+    const audit=render();
+    const payload={format:'rayan-content-snapshot/1',exportedAt:new Date().toISOString(),records:audit.records};
+    const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
+    const link=document.createElement('a');link.href=url;link.download='rayan-content.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+  render();
+}
+
 function pContent(pg) {
+  contentAuditCard(pg);
   const tr=h('<div class="card"><button class="btn sm" type="button">تهيئة الترجمة التلقائية AR → EN</button><small class="mute" role="status"></small></div>');pg.append(tr);
   $('button',tr).onclick=async()=>{const m=$('small',tr);m.textContent='جاري التهيئة…';try{await CMSTools.init();m.textContent='جاهزة';}catch(e){m.textContent=e.message;}};
 
@@ -1065,6 +1135,8 @@ $('#pubBtn').onclick = () => {
     const st = (k, state) => { const li = $(`[data-s="${k}"]`, steps); li.classList.toggle('on', state === 'on'); li.classList.toggle('done', state === 'done'); const sp = li.firstElementChild; if (state === 'on') sp.outerHTML = '<span class="spin"></span>'; if (state === 'done') sp.outerHTML = `<span>${I('check')}</span>`; };
     try {
       await CMSTools.finish();
+      const missing = auditContent(doc).missing;
+      if (missing.length) throw Error('ترجمة ناقصة في '+missing[0].section+' ('+missing[0].language+'): '+(missing[0].ar||missing[0].en).slice(0,90));
       if ($('#pages input:invalid')) throw Error('تحقق من الروابط قبل النشر');
       st('up', 'on'); const paths = Object.keys(changes), files = { ...S.files }; let n = 0;
       for (const p of paths) { const c = changes[p]; $('.n', steps).textContent = `${++n}/${paths.length}`; const r = await api('upload', { path: p, type: c.type, ...(c.b64 != null ? { b64: c.b64 } : { text: c.text }) }); files[p] = r.url; }
